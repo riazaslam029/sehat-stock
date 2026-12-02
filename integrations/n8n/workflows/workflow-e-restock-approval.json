@@ -1,0 +1,41 @@
+{
+  "name": "SehatStock - Workflow E: Restock Approval Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sehatstock-restock-draft",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "rst-wh-1",
+      "name": "Restock Draft Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.WAHA_BASE_URL}}/api/sendText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: 'default', chatId: $env.OWNER_WHATSAPP_CHAT_ID, text: 'AI Restock Approval Needed: Recommended PO qty ' + $json.body.data.recommendedOrderQty + ' units (Current stock: ' + $json.body.data.currentStock + '). Please review & approve in Sehat Stock Admin -> AI Restock.' }) }}",
+        "options": { "retry": { "enabled": true, "maxTries": 3 } }
+      },
+      "id": "rst-wa-1",
+      "name": "Notify Owner for PO Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Restock Draft Webhook": {
+      "main": [[{ "node": "Notify Owner for PO Approval", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

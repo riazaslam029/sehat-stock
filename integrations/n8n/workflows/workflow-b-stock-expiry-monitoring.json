@@ -1,0 +1,70 @@
+{
+  "name": "SehatStock - Workflow B: Stock and Expiry Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] }
+      },
+      "id": "cron-stock-1",
+      "name": "Every 6 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SEHATSTOCK_API_URL}}/inventory/summary",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "retry": { "enabled": true, "maxTries": 3 } }
+      },
+      "id": "http-inv-1",
+      "name": "Fetch Inventory Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [440, 300],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            { "value1": "={{$json.data.lowStockCount}}", "operation": "larger", "value2": 0 }
+          ]
+        }
+      },
+      "id": "if-alert-1",
+      "name": "Check Low Stock or Expiry",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SEHATSTOCK_API_URL}}/ai/restock/scan",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "http-scan-1",
+      "name": "Trigger Restock Draft Scan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [920, 240]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours Trigger": {
+      "main": [[{ "node": "Fetch Inventory Summary", "type": "main", "index": 0 }]]
+    },
+    "Fetch Inventory Summary": {
+      "main": [[{ "node": "Check Low Stock or Expiry", "type": "main", "index": 0 }]]
+    },
+    "Check Low Stock or Expiry": {
+      "main": [[{ "node": "Trigger Restock Draft Scan", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" }
+}

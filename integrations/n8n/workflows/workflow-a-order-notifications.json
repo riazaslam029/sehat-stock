@@ -1,0 +1,83 @@
+{
+  "name": "SehatStock - Workflow A: Customer Order Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sehatstock-order-created",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "wh-order-1",
+      "name": "Order Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.eventId}}",
+              "operation": "isNotEmpty"
+            },
+            {
+              "value1": "={{$json.body.tenantId}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "if-valid-1",
+      "name": "Verify Event Payload",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.WAHA_BASE_URL}}/api/sendText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: 'default', chatId: ($json.body.data.deliveryAddress?.phone || '').replace(/[^0-9]/g, '') + '@c.us', text: 'Sehat Stock Order ' + $json.body.data.orderNumber + ' status: ' + $json.body.data.status }) }}",
+        "options": {
+          "retry": { "enabled": true, "maxTries": 3, "waitBetweenTries": 2000 }
+        }
+      },
+      "id": "http-waha-1",
+      "name": "Send WhatsApp via WAHA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 220],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Invalid order webhook payload' }) }}",
+        "options": { "responseCode": 400 }
+      },
+      "id": "err-resp-1",
+      "name": "Invalid Event Error Branch",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [680, 420]
+    }
+  ],
+  "connections": {
+    "Order Event Webhook": {
+      "main": [[{ "node": "Verify Event Payload", "type": "main", "index": 0 }]]
+    },
+    "Verify Event Payload": {
+      "main": [
+        [{ "node": "Send WhatsApp via WAHA", "type": "main", "index": 0 }],
+        [{ "node": "Invalid Event Error Branch", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,95 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: sehatstock-mongo
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: sehatstock-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  chatwoot-postgres:
+    image: pgvector/pgvector:pg15
+    container_name: sehatstock-chatwoot-pg
+    profiles: ["integrations", "chatwoot"]
+    environment:
+      POSTGRES_DB: chatwoot_production
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-change_me_pg_password}
+    volumes:
+      - chatwoot_pg:/var/lib/postgresql/data
+
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    container_name: sehatstock-chatwoot
+    profiles: ["integrations", "chatwoot"]
+    depends_on:
+      - chatwoot-postgres
+      - redis
+    ports:
+      - "3001:3000"
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-replace_with_64_char_secret}
+      FRONTEND_URL: http://localhost:3001
+      POSTGRES_HOST: chatwoot-postgres
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-change_me_pg_password}
+      REDIS_URL: redis://redis:6379
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: sehatstock-waha
+    profiles: ["integrations", "waha"]
+    depends_on:
+      - redis
+    ports:
+      - "3002:3000"
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:-change_me_waha_api_key}
+      WAHA_DASHBOARD_ENABLED: "true"
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WAHA_CHATWOOT_URL: http://chatwoot:3000
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: sehatstock-n8n
+    profiles: ["integrations", "n8n"]
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Karachi
+      SEHATSTOCK_API_URL: http://host.docker.internal:5000/api
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/home/node/workflows:ro
+
+volumes:
+  mongo_data:
+  redis_data:
+  chatwoot_pg:
+  waha_sessions:
+  n8n_data:

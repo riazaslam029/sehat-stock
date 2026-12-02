@@ -1,0 +1,113 @@
+{
+  "name": "SehatStock - Workflow D: AI Customer Support and Medical Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sehatstock-chatwoot-support",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "cw-wh-1",
+      "name": "Chatwoot Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [160, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{$json.body.event}}", "operation": "equals", "value2": "message_created" },
+            { "value1": "={{$json.body.message_type}}", "operation": "equals", "value2": "incoming" }
+          ]
+        }
+      },
+      "id": "cw-verify-1",
+      "name": "Verify Incoming Message",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [380, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = ($json.body.content || '').toLowerCase();\nconst riskyTerms = ['dosage','dose','interaction','pregnant','pregnancy','adverse','side effect','overdose','diagnose','chest pain','breathing','human','pharmacist'];\nconst isRisky = riskyTerms.some(t => content.includes(t));\nreturn [{ json: { ...$json.body, isRisky, tenantSlug: $json.body.conversation?.additional_attributes?.pharmacySlug || 'central-health-pharmacy' } }];"
+      },
+      "id": "cw-classify-1",
+      "name": "Classify Customer Intent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [{ "value1": "={{$json.isRisky}}", "value2": true }]
+        }
+      },
+      "id": "cw-route-1",
+      "name": "Check Medical or Human Escalation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [820, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CHATWOOT_BASE_URL}}/api/v1/accounts/{{$json.account.id}}/conversations/{{$json.conversation.id}}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: 'I am connecting you directly with a licensed Sehat Stock pharmacist/human agent for clinical guidance. If this is an emergency, please seek urgent medical attention immediately.', message_type: 'outgoing' }) }}"
+      },
+      "id": "cw-escalate-1",
+      "name": "Human Pharmacist Escalation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1080, 180]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SEHATSTOCK_API_URL}}/integrations/n8n/tools/pharmacy-info/{{$json.tenantSlug}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "cw-safe-api-1",
+      "name": "Call Approved Pharmacy API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1080, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CHATWOOT_BASE_URL}}/api/v1/accounts/{{$('Classify Customer Intent').item.json.account.id}}/conversations/{{$('Classify Customer Intent').item.json.conversation.id}}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.data.name + ' is open ' + $json.data.businessHours + ' (' + $json.data.address + '). Share an order number and phone to track an order, or ask for a pharmacist anytime.', message_type: 'outgoing' }) }}"
+      },
+      "id": "cw-reply-1",
+      "name": "Send Safe FAQ Reply to Chatwoot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1320, 420]
+    }
+  ],
+  "connections": {
+    "Chatwoot Webhook": { "main": [[{ "node": "Verify Incoming Message", "type": "main", "index": 0 }]] },
+    "Verify Incoming Message": { "main": [[{ "node": "Classify Customer Intent", "type": "main", "index": 0 }]] },
+    "Classify Customer Intent": { "main": [[{ "node": "Check Medical or Human Escalation", "type": "main", "index": 0 }]] },
+    "Check Medical or Human Escalation": {
+      "main": [
+        [{ "node": "Human Pharmacist Escalation", "type": "main", "index": 0 }],
+        [{ "node": "Call Approved Pharmacy API", "type": "main", "index": 0 }]
+      ]
+    },
+    "Call Approved Pharmacy API": { "main": [[{ "node": "Send Safe FAQ Reply to Chatwoot", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

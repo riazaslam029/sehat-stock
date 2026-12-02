@@ -1,0 +1,53 @@
+{
+  "name": "SehatStock - Workflow C: Daily Pharmacy Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "cronExpression", "expression": "0 22 * * *" }] }
+      },
+      "id": "cron-daily-1",
+      "name": "Daily 10PM PKT Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SEHATSTOCK_API_URL}}/reports/summary",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "http-rep-1",
+      "name": "Fetch Daily Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.WAHA_BASE_URL}}/api/sendText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: 'default', chatId: $env.OWNER_WHATSAPP_CHAT_ID, text: 'Sehat Stock Daily Summary: Net Revenue PKR ' + $json.data.totalNetRevenue + ', Invoices: ' + $json.data.totalInvoices + ', Low Stock Alerts: ' + $json.data.lowStockCount + ', Expiring Soon: ' + $json.data.expiringSoonCount }) }}"
+      },
+      "id": "http-owner-wa-1",
+      "name": "Send Owner WhatsApp Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [700, 300]
+    }
+  ],
+  "connections": {
+    "Daily 10PM PKT Trigger": {
+      "main": [[{ "node": "Fetch Daily Analytics", "type": "main", "index": 0 }]]
+    },
+    "Fetch Daily Analytics": {
+      "main": [[{ "node": "Send Owner WhatsApp Summary", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Karachi" }
+}
