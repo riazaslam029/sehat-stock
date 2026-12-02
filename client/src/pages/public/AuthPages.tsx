@@ -11,16 +11,19 @@ export const StaffLoginPage: React.FC = () => {
   const { showToast } = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const getTargetRoute = (u: { role: string; permissions?: string[] }) => {
     if (u.role === "PLATFORM_SUPER_ADMIN") return "/super-admin";
+    if (u.role === "PHARMACIST") return "/app/orders";
     if (u.role === "PHARMACY_OWNER" || u.permissions?.includes("POS")) return "/app/pos";
     return "/app/inventory";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
     try {
       const res = await apiRequest("/auth/login", {
@@ -31,7 +34,9 @@ export const StaffLoginPage: React.FC = () => {
       showToast(`Welcome back, ${res.user.name}`, "success");
       navigate(getTargetRoute(res.user));
     } catch (err: any) {
-      showToast(err.message || "Login failed", "error");
+      const msg = err.message || "Invalid email or password";
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -64,6 +69,15 @@ export const StaffLoginPage: React.FC = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
+            {errorMsg && (
+              <div
+                role="alert"
+                className="p-2.5 rounded-lg text-xs font-semibold border"
+                style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)", borderColor: "var(--danger)" }}
+              >
+                {errorMsg}
+              </div>
+            )}
             <div className="form-field">
               <label>Email</label>
               <input
@@ -241,6 +255,7 @@ export const RegisterPharmacyPage: React.FC = () => {
 };
 
 export const CustomerLoginPage: React.FC = () => {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { setSessionData } = useAuth();
   const { showToast } = useToast();
@@ -259,7 +274,8 @@ export const CustomerLoginPage: React.FC = () => {
       });
       setSessionData(res.token, res.user);
       showToast(`Signed in as ${res.user.name}`, "success");
-      navigate("/portal");
+      const redirectTo = params.get("redirect");
+      navigate(redirectTo && redirectTo.startsWith("/") ? redirectTo : "/portal");
     } catch (err: any) {
       showToast(err.message || "Customer login failed", "error");
     } finally {

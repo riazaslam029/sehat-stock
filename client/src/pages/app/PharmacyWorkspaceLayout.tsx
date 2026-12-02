@@ -60,26 +60,43 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
   const [selectedBranchId, setSelectedBranchId] = useState<string>(user?.branchId || "");
   const [collapsed, setCollapsed] = useState(false);
 
-  // Live Notification Bell Popover
+  // Live Notification Bell & Order/Rx Queue Counts
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const [pendingRxCount, setPendingRxCount] = useState(0);
 
   // Ctrl+K Quick Command Launcher
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
 
   useEffect(() => {
-    Promise.all([
-      apiRequest<{ data: any[] }>("/pharmacy/branches"),
-      apiRequest<{ data: any[] }>("/pharmacy/notifications").catch(() => ({ data: [] })),
-    ])
-      .then(([bRes, nRes]) => {
-        setBranches(bRes.data || []);
-        if (!selectedBranchId && bRes.data?.length) setSelectedBranchId(bRes.data[0]._id);
-        setNotifications(nRes.data || []);
-      })
-      .catch(() => {});
-  }, []);
+    const refreshCounts = () => {
+      Promise.all([
+        apiRequest<{ data: any[] }>("/pharmacy/branches"),
+        apiRequest<{ data: any[] }>("/pharmacy/notifications").catch(() => ({ data: [] })),
+        hasPermission("ORDERS")
+          ? apiRequest<{ data: any[] }>("/orders/orders").catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
+        hasPermission("PRESCRIPTION_REVIEW")
+          ? apiRequest<{ data: any[] }>("/orders/prescriptions").catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
+      ])
+        .then(([bRes, nRes, oRes, rxRes]) => {
+          setBranches(bRes.data || []);
+          if (!selectedBranchId && bRes.data?.length) setSelectedBranchId(bRes.data[0]._id);
+          setNotifications(nRes.data || []);
+          setPendingOrdersCount(
+            (oRes.data || []).filter((o: any) => ["PENDING", "PRESCRIPTION_REVIEW"].includes(o.status)).length
+          );
+          setPendingRxCount((rxRes.data || []).filter((rx: any) => rx.status === "PENDING_REVIEW").length);
+        })
+        .catch(() => {});
+    };
+    refreshCounts();
+    window.addEventListener("sehatstock:orders-updated", refreshCounts);
+    return () => window.removeEventListener("sehatstock:orders-updated", refreshCounts);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,6 +164,25 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
         </div>
 
         <div className="saas-controls">
+          {(pendingOrdersCount > 0 || pendingRxCount > 0) && hasPermission("ORDERS") && (
+            <button
+              type="button"
+              onClick={() => navigate("/app/orders")}
+              className="saas-btn"
+              style={{
+                backgroundColor: "var(--warn-soft)",
+                color: "var(--warn)",
+                borderColor: "var(--warn)",
+              }}
+              title="Click to inspect prescriptions and confirm pending customer orders"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#e11d48]" />
+              <span>
+                {pendingOrdersCount} Order{pendingOrdersCount === 1 ? "" : "s"} / {pendingRxCount} Rx Review
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -289,6 +325,12 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
                 <div className="admin-nav-list">
                   {visibleNav.map((item) => {
                     const Icon = item.icon;
+                    const badgeCount =
+                      item.to === "/app/orders"
+                        ? pendingOrdersCount
+                        : item.to === "/app/prescriptions"
+                        ? pendingRxCount
+                        : 0;
                     return (
                       <NavLink
                         key={item.to}
@@ -297,7 +339,12 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
                         className={({ isActive }) => `admin-nav-btn ${isActive ? "active" : ""}`}
                       >
                         <Icon className="w-4 h-4 shrink-0" />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
+                        {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                        {!collapsed && badgeCount > 0 && (
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#e11d48] text-white">
+                            {badgeCount}
+                          </span>
+                        )}
                       </NavLink>
                     );
                   })}

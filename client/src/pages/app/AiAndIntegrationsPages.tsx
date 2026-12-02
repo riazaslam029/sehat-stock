@@ -343,7 +343,13 @@ export const IntegrationsPage: React.FC = () => {
               <span className={`badge ${t.status === "ESCALATED" ? "badge-tomato" : "badge-sage"}`}>{t.status}</span>
             </div>
             {(t.messages || []).map((m: any, i: number) => (
-              <div key={i} className="bg-white p-2 rounded"><strong>{m.senderName}:</strong> {m.body}</div>
+              <div
+                key={i}
+                className="p-2 rounded border"
+                style={{ backgroundColor: "var(--surface)", borderColor: "var(--line)" }}
+              >
+                <strong>{m.senderName}:</strong> {m.body}
+              </div>
             ))}
             <div className="flex gap-2">
               <input className="mini-input flex-1" placeholder="Reply as pharmacist/agent..." value={replyText[t._id] || ""} onChange={(e) => setReplyText({ ...replyText, [t._id]: e.target.value })} />

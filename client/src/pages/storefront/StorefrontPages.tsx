@@ -72,7 +72,15 @@ export const PharmacyStorefrontPage: React.FC = () => {
   const [branchId, setBranchId] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const cartKey = `sehatstock_store_cart_${slug || "default"}`;
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    try {
+      const saved = localStorage.getItem(cartKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [fulfillmentType, setFulfillmentType] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "PAY_AT_PHARMACY" | "MANUAL_TRANSFER">("COD");
   const [address, setAddress] = useState({ recipientName: "", phone: "", street: "", city: "Lahore" });
@@ -80,6 +88,38 @@ export const PharmacyStorefrontPage: React.FC = () => {
   const [prescriptionId, setPrescriptionId] = useState<string>("");
   const [uploadingRx, setUploadingRx] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(cartKey, JSON.stringify(cart));
+    } catch {}
+  }, [cart, cartKey]);
+
+  useEffect(() => {
+    if (user?.actorType === "CUSTOMER") {
+      apiRequest<{ data: any }>("/customer/profile")
+        .then((res) => {
+          const defAddr =
+            (res.data?.customer?.addresses || []).find((a: any) => a.isDefault) ||
+            res.data?.customer?.addresses?.[0];
+          if (defAddr) {
+            setAddress({
+              recipientName: defAddr.recipientName || res.data.customer.name || "",
+              phone: defAddr.phone || res.data.customer.phone || "",
+              street: defAddr.street || "",
+              city: defAddr.city || "Lahore",
+            });
+          } else if (res.data?.customer) {
+            setAddress((a) => ({
+              ...a,
+              recipientName: a.recipientName || res.data.customer.name || "",
+              phone: a.phone || res.data.customer.phone || "",
+            }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user]);
 
   const loadStore = (bId = branchId, q = search, cat = category) => {
     const qs = new URLSearchParams();
@@ -135,7 +175,7 @@ export const PharmacyStorefrontPage: React.FC = () => {
     if (!rxFile) return;
     if (!user || user.actorType !== "CUSTOMER") {
       showToast("Please sign in as a customer to upload prescriptions.", "error");
-      navigate(`/customer/login`);
+      navigate(`/customer/login?redirect=${encodeURIComponent(`/store/${slug}`)}`);
       return;
     }
     setUploadingRx(true);
@@ -162,7 +202,7 @@ export const PharmacyStorefrontPage: React.FC = () => {
     if (!cart.length) return showToast("Your cart is empty.", "error");
     if (!user || user.actorType !== "CUSTOMER") {
       showToast("Please sign in as a customer to place an order.", "error");
-      navigate("/customer/login");
+      navigate(`/customer/login?redirect=${encodeURIComponent(`/store/${slug}`)}`);
       return;
     }
     if (needsRx && !prescriptionId) {
@@ -353,10 +393,26 @@ export const PharmacyStorefrontPage: React.FC = () => {
           )}
 
           {needsRx && (
-            <div className="p-3 rounded-lg bg-[var(--hl)]/40 border border-[var(--margin)]/40 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--margin)]">
+            <div
+              className="p-3 rounded-lg border space-y-2"
+              style={{ backgroundColor: "var(--warn-soft)", borderColor: "var(--warn)" }}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: "var(--warn)" }}>
                 <AlertTriangle className="w-4 h-4" /> Prescription Upload Required
               </div>
+              {(!user || user.actorType !== "CUSTOMER") && (
+                <div className="text-xs">
+                  Please{" "}
+                  <Link
+                    to={`/customer/login?redirect=${encodeURIComponent(`/store/${slug}`)}`}
+                    className="font-bold underline"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    sign in as Patient/Customer
+                  </Link>{" "}
+                  to upload your Rx (your cart stays saved).
+                </div>
+              )}
               <input
                 type="file"
                 accept="image/*,.pdf"

@@ -42,6 +42,94 @@ const updateStatusSchema = z.object({
   riderPhone: z.string().optional(),
 });
 
+async function allocateOrderFefoBatches(
+  order: InstanceType<typeof CustomerOrder>,
+  tenantId: string,
+  actorId: string,
+  session: any,
+  notesPrefix: string
+): Promise<void> {
+  if (order.invoiceId) return;
+  const orderItems = await OrderItem.find({ tenantId, orderId: order._id }).session(session);
+  const now = new Date();
+
+  for (const item of orderItems) {
+    const batches = await MedicineBatch.find({
+      tenantId,
+      branchId: order.branchId,
+      medicineId: item.medicineId,
+      quantity: { $gt: 0 },
+      expiryDate: { $gt: now },
+      status: { $ne: "EXPIRED" },
+    })
+      .sort({ expiryDate: 1 })
+      .session(session);
+
+    const avail = batches.reduce((s, b) => s + b.quantity, 0);
+    if (avail < item.quantity) {
+      throw new AppError(
+        `Insufficient stock for ${item.medicineName}. Available: ${avail}`,
+        400,
+        "INSUFFICIENT_STOCK"
+      );
+    }
+
+    let remaining = item.quantity;
+    const allocations = [];
+    for (const b of batches) {
+      if (remaining <= 0) break;
+      const take = Math.min(b.quantity, remaining);
+      b.quantity -= take;
+      if (b.quantity === 0) b.status = "DEPLETED";
+      await b.save({ session });
+
+      allocations.push({ batchId: b._id, batchNumber: b.batchNumber, quantity: take });
+      await StockMovement.create(
+        [
+          {
+            tenantId,
+            branchId: order.branchId,
+            medicineId: item.medicineId,
+            batchId: b._id,
+            movementType: "ONLINE_ORDER",
+            quantity: -take,
+            balanceAfter: b.quantity,
+            referenceId: order.orderNumber,
+            referenceType: "CUSTOMER_ORDER",
+            notes: `${notesPrefix} (${order.orderNumber})`,
+            createdBy: actorId,
+          },
+        ],
+        { session }
+      );
+      remaining -= take;
+    }
+    item.allocatedBatches = allocations;
+    await item.save({ session });
+  }
+
+  const invNo = `INV-ORD-${order.orderNumber.split("-").pop()}`;
+  const [inv] = await Invoice.create(
+    [
+      {
+        tenantId,
+        branchId: order.branchId,
+        invoiceNumber: invNo,
+        orderId: order._id,
+        customerName: order.deliveryAddress?.recipientName || "Online Customer",
+        customerPhone: order.deliveryAddress?.phone || "N/A",
+        subtotal: order.subtotal,
+        discountAmount: order.discountAmount,
+        taxAmount: 0,
+        netAmount: order.totalAmount,
+        paymentMethod: order.paymentMethod,
+      },
+    ],
+    { session }
+  );
+  order.invoiceId = inv._id;
+}
+
 // List pharmacy customer orders
 router.get("/orders", requirePermission("ORDERS"), async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -101,86 +189,26 @@ router.patch(
           );
         }
 
-        // Allocate FEFO batches when transitioning into ACCEPTED (if not already allocated)
-        if (status === "ACCEPTED" && !order.invoiceId) {
-          const orderItems = await OrderItem.find({ tenantId: req.tenantId!, orderId: order._id }).session(session);
-          const now = new Date();
-
-          for (const item of orderItems) {
-            const batches = await MedicineBatch.find({
-              tenantId: req.tenantId!,
-              branchId: order.branchId,
-              medicineId: item.medicineId,
-              quantity: { $gt: 0 },
-              expiryDate: { $gt: now },
-              status: { $ne: "EXPIRED" },
-            })
-              .sort({ expiryDate: 1 })
-              .session(session);
-
-            const avail = batches.reduce((s, b) => s + b.quantity, 0);
-            if (avail < item.quantity) {
-              throw new AppError(
-                `Insufficient stock for ${item.medicineName}. Available: ${avail}`,
-                400,
-                "INSUFFICIENT_STOCK"
-              );
-            }
-
-            let remaining = item.quantity;
-            const allocations = [];
-            for (const b of batches) {
-              if (remaining <= 0) break;
-              const take = Math.min(b.quantity, remaining);
-              b.quantity -= take;
-              if (b.quantity === 0) b.status = "DEPLETED";
-              await b.save({ session });
-
-              allocations.push({ batchId: b._id, batchNumber: b.batchNumber, quantity: take });
-              await StockMovement.create(
-                [
-                  {
-                    tenantId: req.tenantId!,
-                    branchId: order.branchId,
-                    medicineId: item.medicineId,
-                    batchId: b._id,
-                    movementType: "ONLINE_ORDER",
-                    quantity: -take,
-                    balanceAfter: b.quantity,
-                    referenceId: order.orderNumber,
-                    referenceType: "CUSTOMER_ORDER",
-                    notes: `FEFO allocation for customer order ${order.orderNumber}`,
-                    createdBy: req.auth!.id,
-                  },
-                ],
-                { session }
-              );
-              remaining -= take;
-            }
-            item.allocatedBatches = allocations;
-            await item.save({ session });
-          }
-
-          const invNo = `INV-ORD-${order.orderNumber.split("-").pop()}`;
-          const [inv] = await Invoice.create(
-            [
-              {
-                tenantId: req.tenantId!,
-                branchId: order.branchId,
-                invoiceNumber: invNo,
-                orderId: order._id,
-                customerName: order.deliveryAddress?.recipientName || "Online Customer",
-                customerPhone: order.deliveryAddress?.phone || "N/A",
-                subtotal: order.subtotal,
-                discountAmount: order.discountAmount,
-                taxAmount: 0,
-                netAmount: order.totalAmount,
-                paymentMethod: order.paymentMethod,
+        if (status === "REJECTED" && order.prescriptionId) {
+          await Prescription.updateOne(
+            { _id: order.prescriptionId, tenantId: req.tenantId! },
+            {
+              $set: {
+                status: "REJECTED",
+                reviewedBy: req.auth!.id,
+                reviewedByName: req.auth!.name,
+                reviewedAt: new Date(),
+                reviewNotes: note || "Rejected with customer order",
               },
-            ],
+            },
             { session }
           );
-          order.invoiceId = inv._id;
+          order.prescriptionStatus = "REJECTED";
+        }
+
+        // Allocate FEFO batches when transitioning into ACCEPTED (if not already allocated)
+        if (status === "ACCEPTED") {
+          await allocateOrderFefoBatches(order, req.tenantId!, req.auth!.id, session, "FEFO allocation for customer order");
         }
 
         if (status === "OUT_FOR_DELIVERY") {
@@ -235,6 +263,130 @@ router.patch(
       dispatchOrderNotification(req.tenantId!, updated.toObject() as unknown as Record<string, unknown>).catch(() => {});
 
       res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const pharmacistConfirmSchema = z.object({
+  decision: z.enum(["APPROVE", "REJECT"]),
+  reviewNotes: z.string().optional(),
+});
+
+// Single-click Pharmacist Rx Review + Order Confirmation (FEFO allocation + Invoice)
+router.post(
+  "/orders/:id/pharmacist-confirm",
+  requirePermission("ORDERS"),
+  validateBody(pharmacistConfirmSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { decision, reviewNotes } = req.body as { decision: "APPROVE" | "REJECT"; reviewNotes?: string };
+
+      const result = await runInTransaction(async (session) => {
+        const order = await CustomerOrder.findOne({ _id: req.params.id, tenantId: req.tenantId! }).session(session);
+        if (!order) throw new AppError("Order not found.", 404, "NOT_FOUND");
+
+        if (order.requiresPrescription && !req.auth!.permissions.includes("PRESCRIPTION_REVIEW")) {
+          throw new AppError(
+            "Pharmacist prescription review permission is required to confirm Rx orders.",
+            403,
+            "FORBIDDEN"
+          );
+        }
+
+        if (order.prescriptionId) {
+          const rxDoc = await Prescription.findOne({ _id: order.prescriptionId, tenantId: req.tenantId! }).session(
+            session
+          );
+          if (rxDoc) {
+            rxDoc.status = decision === "APPROVE" ? "APPROVED" : "REJECTED";
+            rxDoc.reviewedBy = req.auth!.id as unknown as typeof rxDoc.reviewedBy;
+            rxDoc.reviewedByName = req.auth!.name;
+            rxDoc.reviewedAt = new Date();
+            rxDoc.reviewNotes = reviewNotes || (decision === "APPROVE" ? "Verified by pharmacist" : "Rejected by pharmacist");
+            rxDoc.auditHistory.push({
+              action: decision === "APPROVE" ? "APPROVED" : "REJECTED",
+              actorId: req.auth!.id as unknown as typeof rxDoc.customerId,
+              actorRole: req.auth!.role,
+              actorName: req.auth!.name,
+              notes: rxDoc.reviewNotes,
+              timestamp: new Date(),
+            });
+            await rxDoc.save({ session });
+          }
+        }
+
+        if (decision === "REJECT") {
+          if (order.requiresPrescription) order.prescriptionStatus = "REJECTED";
+          order.status = "REJECTED";
+          order.statusHistory.push({
+            status: "REJECTED",
+            changedBy: req.auth!.name,
+            note: reviewNotes || "Rejected during pharmacist verification",
+            timestamp: new Date(),
+          });
+          await order.save({ session });
+          return order;
+        }
+
+        if (order.requiresPrescription && !order.prescriptionId) {
+          throw new AppError("Cannot approve Rx order without uploaded prescription.", 400, "RX_REQUIRED");
+        }
+
+        // APPROVE: Approve Rx (if applicable) + Reserve FEFO Batches + Create Invoice
+        if (order.requiresPrescription) order.prescriptionStatus = "APPROVED";
+        await allocateOrderFefoBatches(
+          order,
+          req.tenantId!,
+          req.auth!.id,
+          session,
+          `FEFO allocation confirmed by ${req.auth!.name}`
+        );
+
+        order.status = "ACCEPTED";
+        order.statusHistory.push({
+          status: "ACCEPTED",
+          changedBy: req.auth!.name,
+          note: reviewNotes
+            ? `Pharmacist verified & confirmed order: ${reviewNotes}`
+            : "Pharmacist verified & accepted order with FEFO allocation",
+          timestamp: new Date(),
+        });
+        await order.save({ session });
+        return order;
+      });
+
+      await Notification.create({
+        tenantId: req.tenantId!,
+        recipientType: "CUSTOMER",
+        recipientId: result.customerId,
+        channel: "IN_APP",
+        title:
+          decision === "APPROVE"
+            ? `Order ${result.orderNumber} Confirmed by Pharmacist`
+            : `Order ${result.orderNumber} Rejected`,
+        message:
+          decision === "APPROVE"
+            ? `Pharmacist ${req.auth!.name} approved and confirmed your order (${result.orderNumber}).`
+            : reviewNotes || `Pharmacist ${req.auth!.name} rejected order ${result.orderNumber}.`,
+        type: "ORDER",
+        metadata: { orderId: result._id.toString(), status: result.status },
+      });
+
+      await recordAuditLog({
+        tenantId: req.tenantId!,
+        actorType: "USER",
+        actorId: req.auth!.id,
+        actorRole: req.auth!.role,
+        action: `ORDER_PHARMACIST_${decision}`,
+        resourceType: "CustomerOrder",
+        resourceId: result._id.toString(),
+        details: { reviewNotes },
+      });
+
+      dispatchOrderNotification(req.tenantId!, result.toObject() as unknown as Record<string, unknown>).catch(() => {});
+      res.json({ success: true, data: result });
     } catch (err) {
       next(err);
     }

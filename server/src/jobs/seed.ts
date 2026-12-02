@@ -1,4 +1,7 @@
 import bcrypt from "bcryptjs";
+import fs from "node:fs";
+import path from "node:path";
+import { env } from "../config/env.js";
 import {
   ALL_PERMISSIONS,
   DEFAULT_ROLE_PERMISSIONS,
@@ -24,6 +27,7 @@ import {
   RestockAutomation,
   CustomerOrder,
   OrderItem,
+  Prescription,
   Notification,
 } from "../models/index.js";
 
@@ -975,6 +979,116 @@ export async function seedAllData(): Promise<void> {
       title: "Low Stock & Near-Expiry Alert",
       message: "Panadol 500mg (12 left) and Augmentin 625mg (expiring in 22 days) need attention.",
       type: "LOW_STOCK",
+    });
+  }
+
+  // Seed Pending Prescription-Required Customer Order for Pharmacist Review Demo
+  const existingRxOrd = await CustomerOrder.findOne({ tenantId: tenant1._id, orderNumber: "ORD-2026-1002" });
+  if (!existingRxOrd && medMap["MED-AUG-625"]) {
+    const rxDir = path.join(env.UPLOAD_DIR, "prescriptions");
+    fs.mkdirSync(rxDir, { recursive: true });
+    const rxPath = path.join(rxDir, "demo-rx-augmentin.svg");
+    const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <rect width="640" height="420" fill="#f8fafc" stroke="#0f102b" stroke-width="4" rx="16"/>
+  <rect width="640" height="74" fill="#0f102b" rx="12"/>
+  <text x="28" y="42" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold">LAHORE CLINICAL CLINIC — DR. TARIQ SAEED (PMC-44912)</text>
+  <text x="28" y="62" fill="#34d399" font-family="monospace" font-size="12">Gulberg III Medical Center · Tel: +92 42 35719922</text>
+  <text x="28" y="114" fill="#0f102b" font-family="sans-serif" font-size="16" font-weight="bold">Patient: Mohammad Usman (+92 321 4455667)</text>
+  <text x="430" y="114" fill="#64748b" font-family="monospace" font-size="14">Date: 2026-12-02</text>
+  <line x1="28" y1="132" x2="612" y2="132" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="28" y="182" fill="#4f46e5" font-family="serif" font-size="42" font-weight="bold">Rx</text>
+  <text x="96" y="176" fill="#0f102b" font-family="sans-serif" font-size="20" font-weight="bold">1. Tab. Augmentin 625mg (Co-Amoxiclav)</text>
+  <text x="96" y="206" fill="#334155" font-family="sans-serif" font-size="15">Sig: 1 Tablet BD (Twice Daily) x 7 Days — Qty: 2 Strips</text>
+  <text x="96" y="246" fill="#0f102b" font-family="sans-serif" font-size="16">Diagnosis: Acute Bacterial Pharyngitis</text>
+  <line x1="28" y1="320" x2="612" y2="320" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+  <text x="28" y="365" fill="#047857" font-family="monospace" font-size="14" font-weight="bold">VERIFIED CLINICAL SCRIPT · DIGITAL SIGN #PK-8821</text>
+</svg>`;
+    fs.writeFileSync(rxPath, svgContent, "utf8");
+
+    const rxDoc = await Prescription.create({
+      tenantId: tenant1._id,
+      branchId: branchMain._id,
+      customerId: demoCustomer._id,
+      fileName: "demo-rx-augmentin.svg",
+      originalName: "dr-tariq-augmentin-rx.svg",
+      mimeType: "image/svg+xml",
+      fileSize: Buffer.byteLength(svgContent, "utf8"),
+      storagePath: rxPath,
+      doctorName: "Dr. Tariq Saeed (PMC-44912)",
+      notes: "1 tablet twice daily for throat infection",
+      status: "PENDING_REVIEW",
+      auditHistory: [
+        {
+          action: "UPLOADED",
+          actorId: demoCustomer._id,
+          actorRole: "CUSTOMER",
+          actorName: demoCustomer.name,
+          notes: "Uploaded with storefront checkout for pharmacist verification",
+          timestamp: new Date(),
+        },
+      ],
+    });
+
+    const augPrice = medMap["MED-AUG-625"].baseSellingPrice;
+    const rxOrder = await CustomerOrder.create({
+      tenantId: tenant1._id,
+      branchId: branchMain._id,
+      customerId: demoCustomer._id,
+      orderNumber: "ORD-2026-1002",
+      subtotal: augPrice * 2,
+      discountAmount: 0,
+      deliveryCharge: 150,
+      totalAmount: augPrice * 2 + 150,
+      fulfillmentType: "DELIVERY",
+      deliveryAddress: {
+        recipientName: "Mohammad Usman",
+        phone: "+92 321 4455667",
+        street: "House 42-B, Street 7, Cavalry Ground",
+        city: "Lahore",
+      },
+      paymentMethod: "COD",
+      paymentStatus: "UNPAID",
+      requiresPrescription: true,
+      prescriptionId: rxDoc._id,
+      prescriptionStatus: "PENDING_REVIEW",
+      status: "PRESCRIPTION_REVIEW",
+      customerNotes: "Please verify Dr. Tariq prescription and dispatch today.",
+      statusHistory: [
+        {
+          status: "PRESCRIPTION_REVIEW",
+          changedBy: demoCustomer.name,
+          note: "Order placed and queued for pharmacist prescription verification",
+          timestamp: new Date(),
+        },
+      ],
+    });
+
+    rxDoc.orderId = rxOrder._id;
+    await rxDoc.save();
+
+    await OrderItem.create([
+      {
+        tenantId: tenant1._id,
+        orderId: rxOrder._id,
+        medicineId: medMap["MED-AUG-625"]._id,
+        medicineName: "Augmentin 625mg",
+        genericName: "Co-Amoxiclav",
+        strength: "625mg",
+        quantity: 2,
+        unitPrice: augPrice,
+        totalPrice: augPrice * 2,
+        requiresPrescription: true,
+      },
+    ]);
+
+    await Notification.create({
+      tenantId: tenant1._id,
+      recipientType: "USER",
+      channel: "IN_APP",
+      title: "New Rx Order Awaiting Pharmacist Review",
+      message: `Order ORD-2026-1002 (${demoCustomer.name}) requires prescription approval before FEFO dispatch.`,
+      type: "PRESCRIPTION",
+      metadata: { orderId: rxOrder._id.toString(), prescriptionId: rxDoc._id.toString() },
     });
   }
 

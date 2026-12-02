@@ -288,7 +288,11 @@ export const CustomerPortalPage: React.FC = () => {
                     <span className={`badge ${t.status === "ESCALATED" ? "badge-tomato" : "badge-sage"}`}>{t.status}</span>
                   </div>
                   {(t.messages || []).map((m: any, idx: number) => (
-                    <div key={idx} className="p-2 rounded bg-white border border-[var(--ink)]/10">
+                    <div
+                      key={idx}
+                      className="p-2 rounded border"
+                      style={{ backgroundColor: "var(--surface)", borderColor: "var(--line)" }}
+                    >
                       <span className="font-bold">{m.senderName}:</span> {m.body}
                     </div>
                   ))}
