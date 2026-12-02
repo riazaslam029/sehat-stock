@@ -1,0 +1,21 @@
+{
+  "name": "sehatstock-mern-saas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sehat Stock — Complete MERN Pharmacy Management SaaS + Customer Portal + AI + Chatwoot + WAHA + n8n",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "test": "npm --prefix server test",
+    "seed": "npm --prefix server run seed",
+    "migrate:pg-to-mongo": "tsx scripts/migration/migrate-pg-to-mongo.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3"
+  }
+}
