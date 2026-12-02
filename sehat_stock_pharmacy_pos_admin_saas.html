@@ -1,0 +1,3816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sehat Stock — Pharmacy POS & Multi-Branch Admin SaaS</title>
+  <meta name="description" content="Sehat Stock: fast pharmacy POS billing, batch expiry tracking, and multi-branch SaaS administration." />
+
+  <!-- Google Fonts: Archivo (variable), Playfair (variable 2.0), Yellowtail, Titan One -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Playfair:opsz,wdth,wght@5..1200,87.5..112.5,300..900&family=Titan+One&family=Yellowtail&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & FLUID ROOT SCALING (KOLIBRIE STUDIO SYSTEM)
+       ========================================================================== */
+    :root {
+      --cream: #faf3e4;
+      --ink: #141110;
+      --tomato: #ef4a23;
+      --butter: #ffd46e;
+      --sky: #8fc6e8;
+      --pink: #f6a9c2;
+      --sage: #b9c48a;
+      --white: #ffffff;
+      --night: #141110;
+      --page: var(--cream);
+      --ease-editorial: cubic-bezier(0.65, 0.05, 0, 1);
+    }
+
+    html[data-theme="dark"] {
+      --page: var(--night);
+    }
+
+    /* Fluid root font-size: 1rem = 16px at 1440px desktop */
+    html {
+      font-size: calc(100vw / 90);
+      background-color: var(--page);
+    }
+
+    @media (max-width: 991px) {
+      html {
+        font-size: calc(100vw / 60);
+      }
+    }
+
+    @media (max-width: 600px) {
+      html {
+        font-size: calc(100vw / 24.375);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img, svg {
+      display: block;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    body {
+      background-color: var(--page);
+      color: var(--ink);
+      font-family: "Archivo", sans-serif;
+      overflow-x: clip;
+      transition: background-color 0.7s var(--ease-editorial), color 0.7s var(--ease-editorial);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Lenis helper rules */
+    html.lenis, html.lenis body {
+      height: auto;
+    }
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
+    }
+
+    /* Initial hidden state before page-ready */
+    html:not([data-page-ready]) main {
+      visibility: hidden;
+    }
+
+    [data-text-reveal],
+    [data-scroll-reveal] {
+      visibility: hidden;
+    }
+
+    /* SplitText descender protection */
+    .line {
+      padding-bottom: 0.06em;
+      margin-bottom: -0.06em;
+    }
+
+    /* ==========================================================================
+       2. SHARED EDITORIAL TYPE STYLES
+       ========================================================================== */
+    .h-hero {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      font-size: 9rem;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.8em;
+      text-align: center;
+    }
+
+    .h-section {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      font-size: 8rem;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.8em;
+    }
+
+    .h-team {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      font-size: 7rem;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.8em;
+      text-align: center;
+    }
+
+    .alt-serif {
+      font-family: "Playfair", serif;
+      font-variation-settings: "wght" 300, "wdth" 87.5, "opsz" 120;
+      letter-spacing: -0.035em;
+      font-style: normal;
+    }
+
+    .eyebrow-m {
+      font-family: "Playfair", serif;
+      font-variation-settings: "wght" 500, "wdth" 87.5, "opsz" 40;
+      font-size: 2.5rem;
+      letter-spacing: -0.03em;
+      line-height: 1em;
+    }
+
+    .eyebrow-s {
+      font-family: "Playfair", serif;
+      font-variation-settings: "wght" 500, "wdth" 87.5, "opsz" 40;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+      line-height: 1em;
+    }
+
+    .editorial-p {
+      font-family: "Playfair", serif;
+      font-variation-settings: "wght" 400, "wdth" 100, "opsz" 20;
+      font-size: 1.25rem;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+
+    @media (max-width: 991px) {
+      .h-hero { font-size: 6.4rem; }
+      .h-section { font-size: 6rem; }
+      .h-team { font-size: 5.8rem; }
+    }
+
+    @media (max-width: 600px) {
+      .h-hero { font-size: 4rem; }
+      .h-section { font-size: 4.2rem; }
+      .h-team { font-size: 4.2rem; }
+      .eyebrow-m { font-size: 1.75rem; }
+      .eyebrow-s { font-size: 1.5rem; }
+    }
+
+    /* ==========================================================================
+       3. LOAD WIPE OVERLAY (z-index: 1000)
+       ========================================================================== */
+    .load-wipe {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      pointer-events: none;
+      overflow: clip;
+    }
+
+    .load-wipe[data-transition-ready] {
+      display: none;
+    }
+
+    .load-wipe svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .load-wipe path {
+      fill: none;
+      stroke: var(--tomato);
+      stroke-width: 0;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ==========================================================================
+       4. CUSTOM BUTTER CURSOR MARQUEE (z-index: 100)
+       ========================================================================== */
+    .cursor-marquee {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-marquee-card {
+      width: 9.5rem;
+      background-color: var(--butter);
+      color: var(--ink);
+      overflow: hidden;
+      border-radius: 0.35rem;
+      box-shadow: 0 0.4rem 1.2rem rgba(20, 17, 16, 0.16);
+      transform: scale(0);
+      transition: transform 0.4s var(--ease-editorial);
+      position: relative;
+      display: flex;
+    }
+
+    .cursor-marquee[data-cursor-marquee-status="active"] .cursor-marquee-card {
+      transform: scale(1);
+    }
+
+    .cursor-marquee-track {
+      display: flex;
+      position: relative;
+      width: max-content;
+    }
+
+    .cursor-marquee-text {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 1.3rem;
+      padding: 0.375em 0.35em;
+      white-space: nowrap;
+      animation: cursorMarqueeScroll 3s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .cursor-marquee-text.clone {
+      position: absolute;
+      left: 100%;
+      top: 0;
+    }
+
+    .cursor-marquee[data-cursor-marquee-running="true"] .cursor-marquee-text {
+      animation-play-state: running;
+    }
+
+    @keyframes cursorMarqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ==========================================================================
+       5. FIXED NAVIGATION (z-index: 50)
+       ========================================================================== */
+    .site-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 50;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .site-nav > * {
+      pointer-events: auto;
+    }
+
+    .nav-logo {
+      font-family: "Yellowtail", cursive;
+      font-size: 3.6rem;
+      line-height: 1;
+      color: var(--tomato);
+      transform: rotate(-8deg);
+      transform-origin: left center;
+      margin-top: 0.2rem;
+      user-select: none;
+    }
+
+    .nav-center-pill {
+      position: absolute;
+      left: 50%;
+      top: 1.25rem;
+      transform: translateX(-50%);
+      height: 3rem;
+      padding: 0 1.25rem;
+      background-color: var(--white);
+      color: var(--ink);
+      border-radius: 0.45rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      box-shadow: 0 0.25rem 1rem rgba(20, 17, 16, 0.06);
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+
+    .draw-line-box {
+      position: absolute;
+      left: 0;
+      top: 100%;
+      width: 100%;
+      height: 0.5em;
+      color: var(--tomato);
+      pointer-events: none;
+    }
+
+    .draw-line-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .nav-launch-btn {
+      height: 3rem;
+      padding: 0 1.25rem;
+      background-color: var(--white);
+      color: var(--ink);
+      border-radius: 0.45rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      box-shadow: 0 0.25rem 1rem rgba(20, 17, 16, 0.06);
+      transition: transform 0.25s var(--ease-editorial), background-color 0.25s ease;
+    }
+
+    .nav-launch-btn:hover {
+      transform: translateY(-0.1rem);
+      background-color: var(--butter);
+    }
+
+    .nav-dot {
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background-color: var(--tomato);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 991px) {
+      .nav-center-pill { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .site-nav { padding: 1rem; }
+      .nav-logo { font-size: 2.6rem; }
+      .nav-launch-btn {
+        height: 2.5rem;
+        padding: 0 0.9rem;
+        font-size: 0.95rem;
+      }
+    }
+
+    /* ==========================================================================
+       6. SECTION 1: HERO (100vh)
+       ========================================================================== */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 36rem;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Warm golden-hour terracotta sunlight & leaf shadow ambient SVG */
+    .hero-ambient {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 82% 24%, rgba(255, 212, 110, 0.42) 0%, rgba(239, 74, 35, 0.1) 34%, rgba(250, 243, 228, 0) 68%),
+                  linear-gradient(125deg, #f5e9d3 0%, #faf3e4 46%, #f4dfc4 100%);
+    }
+
+    .hero-sun-leaves {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      opacity: 0.34;
+      animation: leafSway 9s ease-in-out infinite alternate;
+      transform-origin: 12% 18%;
+    }
+
+    @keyframes leafSway {
+      0% { transform: rotate(-1.5deg) translateX(0); }
+      100% { transform: rotate(2.5deg) translateX(1.2%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-sun-leaves { animation: none; }
+    }
+
+    /* Hero Cursor Card */
+    .hero-cursor-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      translate: -50% -50%;
+      width: 16rem;
+      height: 16rem;
+      z-index: 1;
+      overflow: hidden;
+      border-radius: 0.5rem;
+      box-shadow: 0 1.2rem 2.8rem rgba(20, 17, 16, 0.14);
+      pointer-events: none;
+      visibility: hidden;
+      opacity: 0;
+      background-color: #e9dcc6;
+    }
+
+    .hero-cursor-media {
+      position: absolute;
+      inset: 0;
+      transform: scale(1.2);
+    }
+
+    .photo-slot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #e9dcc6;
+    }
+
+    .hero-cursor-media .photo-slot {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .hero-cursor-media .photo-slot.on {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Ready-to-use user image tag layered over editorial SVG artwork */
+    .photo-slot img.user-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      display: none;
+    }
+
+    .photo-slot img.user-photo[src]:not([src=""]) {
+      display: block;
+    }
+
+    .slot-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Hero Center Content */
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      margin-top: -3rem;
+      padding: 0 2rem;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375em;
+      font-family: "Playfair", serif;
+      font-variation-settings: "wght" 500, "wdth" 87.5, "opsz" 40;
+      font-size: 2.1rem;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .hero-cta-text {
+      position: relative;
+      display: inline-block;
+    }
+
+    .hero-cta .draw-line-box {
+      top: 118%;
+      height: 0.6em;
+    }
+
+    .hero-cta-arrow {
+      width: 1em;
+      height: 1em;
+      background-color: var(--tomato);
+      border-radius: 0.18em;
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-cta-arrow-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.525s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .hero-cta-arrow-inner.copy {
+      transform: translateY(-100%);
+    }
+
+    .hero-cta:hover .hero-cta-arrow-inner.main {
+      transform: translateY(100%);
+    }
+
+    .hero-cta:hover .hero-cta-arrow-inner.copy {
+      transform: translateY(0%);
+    }
+
+    .hero-cta-arrow svg {
+      width: 0.55em;
+      height: 0.55em;
+      fill: var(--white);
+    }
+
+    /* Bottom Partner Marquee */
+    .marquee-wrap {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 0;
+      width: 100%;
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .marquee-scroll {
+      display: flex;
+      width: 120%;
+      margin-left: -10%;
+      will-change: transform;
+    }
+
+    .marquee-collection {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      will-change: transform;
+    }
+
+    .marquee-item {
+      width: 9rem;
+      height: 7rem;
+      margin: 0 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--tomato);
+      flex-shrink: 0;
+    }
+
+    .marquee-item svg {
+      width: 60%;
+      height: 60%;
+    }
+
+    @media (max-width: 600px) {
+      .hero-content {
+        gap: 1.4rem;
+        margin-top: 5rem;
+        padding: 0 1rem;
+      }
+      .hero-cta {
+        font-size: 1.6rem;
+      }
+      .hero-cursor-card {
+        width: 7.5rem;
+        height: 7.5rem;
+        top: 13%;
+        left: 50%;
+        translate: -50% 0;
+        transform: rotate(-5deg);
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      .marquee-item {
+        width: 5.5rem;
+        height: 5rem;
+        margin: 0 1rem;
+      }
+    }
+
+    /* ==========================================================================
+       7. SECTION 2: PINNED 3D MODULE STACK (#modules)
+       ========================================================================== */
+    .modules-section {
+      position: relative;
+      width: 100%;
+    }
+
+    .modules-pin {
+      height: 100vh;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 38fr 62fr;
+      gap: 2rem;
+      padding: 0 3rem 0 5rem;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .modules-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+      z-index: 3;
+    }
+
+    .modules-left .eyebrow-s {
+      max-width: 26rem;
+    }
+
+    .modules-stage {
+      position: relative;
+      height: 100%;
+      perspective: 1400px;
+    }
+
+    .modules-stack {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    .module-slide {
+      position: absolute;
+      aspect-ratio: 1.75;
+      width: min(80vh, 52vw);
+      left: 50%;
+      top: calc(50% - 5vh);
+      translate: -50% -50%;
+      cursor: pointer;
+      will-change: transform, opacity;
+    }
+
+    .module-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 1.75vh;
+      border-radius: 0.65rem;
+      box-shadow: 0 1.4rem 3.5rem rgba(20, 17, 16, 0.18);
+      display: block;
+    }
+
+    .module-card.bg-tomato { background-color: var(--tomato); }
+    .module-card.bg-sky { background-color: var(--sky); }
+    .module-card.bg-butter { background-color: var(--butter); }
+    .module-card.bg-sage { background-color: var(--sage); }
+    .module-card.bg-pink { background-color: var(--pink); }
+
+    .module-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.35rem;
+      overflow: hidden;
+      background-color: #1f1b18;
+    }
+
+    .module-card-grad {
+      position: absolute;
+      inset: 1.75vh;
+      border-radius: 0.35rem;
+      background: linear-gradient(rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.52));
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .module-card-title {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2.4em;
+      text-align: center;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 7.5vh;
+      line-height: 0.8;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+      text-shadow: 0 0.05em 0.3em rgba(0, 0, 0, 0.25);
+      z-index: 4;
+      pointer-events: none;
+      padding: 0 2rem;
+    }
+
+    /* Rotating Tomato Badge */
+    .modules-badge {
+      position: absolute;
+      right: 1rem;
+      bottom: 1rem;
+      width: 9rem;
+      height: 9rem;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .modules-badge svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    @media (max-width: 991px) {
+      .modules-pin {
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 6rem 1.5rem 4rem;
+        gap: 3rem;
+        overflow: visible;
+      }
+      .modules-stage {
+        height: auto;
+        perspective: none;
+      }
+      .modules-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        transform: none !important;
+      }
+      .module-slide {
+        position: relative;
+        left: auto;
+        top: auto;
+        translate: none;
+        width: 100%;
+        transform: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+      .module-card {
+        padding: 1rem;
+      }
+      .module-card-grad {
+        inset: 1rem;
+      }
+      .module-card-title {
+        font-size: 3.4rem;
+        bottom: 1.6em;
+      }
+      .modules-badge {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .module-card-title {
+        font-size: 2.4rem;
+        bottom: 1.4em;
+      }
+    }
+
+    /* ==========================================================================
+       8. SECTION 3: TALL DARK-THEME PARALLAX (#floor)
+       ========================================================================== */
+    .floor-section {
+      position: relative;
+      height: 340vh;
+      width: 100%;
+      color: var(--ink);
+      transition: color 0.7s var(--ease-editorial);
+    }
+
+    html[data-theme="dark"] .floor-section {
+      color: var(--cream);
+    }
+
+    .floor-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .floor-center {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.4rem;
+      text-align: center;
+      padding: 0 2rem;
+    }
+
+    .floor-stamp {
+      position: absolute;
+      width: 10rem;
+      left: -3rem;
+      top: -8rem;
+      transform: rotate(-10deg);
+      cursor: pointer;
+    }
+
+    .floor-center .editorial-p {
+      max-width: 26rem;
+    }
+
+    .floor-cta-btn {
+      margin-top: 0.6rem;
+      background-color: var(--tomato);
+      color: var(--cream);
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 1.2rem;
+      letter-spacing: 0.01em;
+      padding: 0.9rem 1.8rem;
+      border-radius: 0.45rem;
+      transition: transform 0.25s var(--ease-editorial), background-color 0.25s ease, color 0.25s ease;
+      position: relative;
+      z-index: 5;
+    }
+
+    .floor-cta-btn:hover {
+      background-color: var(--butter);
+      color: var(--ink);
+      transform: translateY(-0.15rem);
+    }
+
+    /* Parallax Photo Layer (always above sticky title) */
+    .floor-photos {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .floor-card {
+      position: absolute;
+      pointer-events: auto;
+      cursor: grab;
+      will-change: transform;
+    }
+
+    .floor-card-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 0.45rem;
+      overflow: hidden;
+      background-color: #e9dcc6;
+      box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, 0.28);
+    }
+
+    .floor-sticker {
+      position: absolute;
+      left: 50%;
+      bottom: -0.9rem;
+      transform: translateX(-50%) rotate(var(--st-rot, -5deg));
+      font-family: "Titan One", cursive;
+      font-size: 3.1rem;
+      line-height: 1;
+      color: var(--tomato);
+      -webkit-text-stroke: 0.32rem var(--cream);
+      paint-order: stroke fill;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .floor-tag {
+      position: absolute;
+      left: 0.7rem;
+      bottom: 0.7rem;
+      background-color: var(--cream);
+      color: var(--ink);
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 72;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.2rem;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    @media (max-width: 991px) {
+      .floor-section {
+        height: 260vh;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .floor-stamp {
+        width: 6rem;
+        left: 0;
+        top: -5rem;
+      }
+      .floor-center {
+        padding: 0 1.5rem;
+      }
+      .floor-card {
+        width: 8rem !important;
+      }
+      .floor-card.side-left.is-odd { left: -1rem !important; right: auto !important; }
+      .floor-card.side-left.is-even { left: 4rem !important; right: auto !important; }
+      .floor-card.side-right.is-odd { right: -1rem !important; left: auto !important; }
+      .floor-card.side-right.is-even { right: 4rem !important; left: auto !important; }
+
+      .floor-card[data-mtop="1"] { top: 1% !important; }
+      .floor-card[data-mtop="2"] { top: 17% !important; }
+      .floor-card[data-mtop="3"] { top: 33% !important; }
+      .floor-card[data-mtop="4"] { top: 49% !important; }
+      .floor-card[data-mtop="5"] { top: 65% !important; }
+      .floor-card[data-mtop="6"] { top: 81% !important; }
+      .floor-card[data-mtop="7"] { top: 9% !important; }
+      .floor-card[data-mtop="8"] { top: 25% !important; }
+      .floor-card[data-mtop="9"] { top: 41% !important; }
+      .floor-card[data-mtop="10"] { top: 57% !important; }
+      .floor-card[data-mtop="11"] { top: 73% !important; }
+      .floor-card[data-mtop="12"] { top: 89% !important; }
+
+      .floor-sticker {
+        font-size: 1.7rem;
+        -webkit-text-stroke: 0.22rem var(--cream);
+      }
+      .floor-tag {
+        display: none;
+      }
+    }
+
+    /* Reduced Motion Layout */
+    @media (prefers-reduced-motion: reduce) {
+      .floor-section {
+        height: auto;
+      }
+      .floor-sticky {
+        position: relative;
+        height: auto;
+        padding: 8rem 0 4rem;
+      }
+      .floor-photos {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+        gap: 2rem;
+        padding: 2rem;
+      }
+      .floor-card {
+        position: relative;
+        left: auto !important;
+        right: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        transform: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       9. SEHAT STOCK INTERACTIVE SAAS WORKSPACE (#app-workspace, px-based)
+       ========================================================================== */
+    #app-workspace {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background-color: var(--cream);
+      color: var(--ink);
+      display: none;
+      flex-direction: column;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow: hidden;
+    }
+
+    #app-workspace.open {
+      display: flex;
+    }
+
+    /* Top SaaS Bar */
+    .saas-topbar {
+      height: 62px;
+      background-color: var(--white);
+      border-bottom: 1.5px solid rgba(20, 17, 16, 0.1);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .saas-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .saas-logo {
+      font-family: "Yellowtail", cursive;
+      font-size: 30px;
+      color: var(--tomato);
+      line-height: 1;
+      transform: rotate(-5deg);
+    }
+
+    .saas-mode-switch {
+      display: inline-flex;
+      background-color: var(--cream);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(20, 17, 16, 0.12);
+    }
+
+    .saas-mode-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 82;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      color: rgba(20, 17, 16, 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .saas-mode-btn.active {
+      background-color: var(--ink);
+      color: var(--cream);
+    }
+
+    .saas-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .saas-select {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(20, 17, 16, 0.15);
+      background-color: var(--cream);
+      color: var(--ink);
+      font-family: "Archivo", sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .saas-shift-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background-color: rgba(185, 196, 138, 0.35);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .saas-shift-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #2f855a;
+    }
+
+    .saas-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 85;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .saas-btn:active { transform: scale(0.98); }
+    .saas-btn-outline {
+      border: 1.5px solid rgba(20, 17, 16, 0.18);
+      background-color: var(--white);
+      color: var(--ink);
+    }
+    .saas-btn-outline:hover { background-color: var(--cream); }
+    .saas-btn-tomato {
+      background-color: var(--tomato);
+      color: var(--cream);
+    }
+    .saas-btn-tomato:hover { background-color: #d93d18; }
+    .saas-btn-ink {
+      background-color: var(--ink);
+      color: var(--cream);
+    }
+    .saas-btn-sage {
+      background-color: var(--sage);
+      color: var(--ink);
+    }
+
+    /* Workspace Main Body */
+    .saas-body {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* --- MODE A: CASHIER POS --- */
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .pos-catalog {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pos-search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pos-search-input {
+      flex: 1;
+      min-width: 220px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(20, 17, 16, 0.16);
+      background-color: var(--white);
+      font-family: "Archivo", sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .pos-search-input:focus {
+      border-color: var(--tomato);
+    }
+
+    .pos-cat-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background-color: var(--white);
+      border: 1px solid rgba(20, 17, 16, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      transition: all 0.18s ease;
+    }
+
+    .cat-pill.active {
+      background-color: var(--tomato);
+      color: var(--cream);
+      border-color: var(--tomato);
+    }
+
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      padding-bottom: 24px;
+    }
+
+    .med-card {
+      background-color: var(--white);
+      border: 1.5px solid rgba(20, 17, 16, 0.1);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .med-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--tomato);
+      box-shadow: 0 8px 18px rgba(20, 17, 16, 0.08);
+    }
+
+    .med-card.out-of-stock {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .med-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .med-name {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 85;
+      font-size: 15px;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .med-salt {
+      font-size: 12px;
+      color: rgba(20, 17, 16, 0.62);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge-sage { background-color: var(--sage); color: var(--ink); }
+    .badge-butter { background-color: var(--butter); color: var(--ink); }
+    .badge-tomato { background-color: var(--tomato); color: var(--cream); }
+    .badge-sky { background-color: var(--sky); color: var(--ink); }
+    .badge-pink { background-color: var(--pink); color: var(--ink); }
+
+    .med-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(20, 17, 16, 0.65);
+      border-top: 1px dashed rgba(20, 17, 16, 0.12);
+      padding-top: 8px;
+    }
+
+    .med-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .med-price {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 80;
+      font-size: 17px;
+      color: var(--tomato);
+    }
+
+    .med-stock {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* POS Cart Sidebar */
+    .pos-cart {
+      background-color: var(--white);
+      border-left: 1.5px solid rgba(20, 17, 16, 0.12);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .pos-cart-head {
+      padding: 14px 16px;
+      border-bottom: 1.5px solid rgba(20, 17, 16, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pos-cart-title {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 78;
+      text-transform: uppercase;
+      font-size: 18px;
+    }
+
+    .pos-patient-box {
+      padding: 12px 16px;
+      background-color: var(--cream);
+      border-bottom: 1px solid rgba(20, 17, 16, 0.08);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-input {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(20, 17, 16, 0.18);
+      background-color: var(--white);
+      font-family: "Archivo", sans-serif;
+      font-size: 12px;
+      color: var(--ink);
+      width: 100%;
+    }
+
+    .rx-toggle-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      padding-top: 2px;
+    }
+
+    .pos-cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-empty {
+      text-align: center;
+      padding: 36px 12px;
+      color: rgba(20, 17, 16, 0.5);
+      font-family: "Playfair", serif;
+      font-size: 16px;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background-color: var(--cream);
+      border: 1px solid rgba(20, 17, 16, 0.08);
+    }
+
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-item-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cart-item-sub {
+      font-size: 11px;
+      color: rgba(20, 17, 16, 0.65);
+    }
+
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: var(--white);
+      border: 1px solid rgba(20, 17, 16, 0.2);
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover { background-color: var(--butter); }
+
+    .pos-cart-footer {
+      padding: 14px 16px;
+      border-top: 1.5px solid rgba(20, 17, 16, 0.12);
+      background-color: var(--white);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pay-methods {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pay-btn {
+      padding: 7px 4px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(20, 17, 16, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--cream);
+    }
+
+    .pay-btn.active {
+      background-color: var(--ink);
+      color: var(--cream);
+      border-color: var(--ink);
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .totals-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .totals-row.grand {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 80;
+      font-size: 18px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(20, 17, 16, 0.12);
+      color: var(--tomato);
+    }
+
+    /* --- MODE B: ADMIN SAAS DASHBOARD --- */
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .admin-sidebar {
+      background-color: var(--ink);
+      color: var(--cream);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .admin-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .admin-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 700, "wdth" 85;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: rgba(250, 243, 228, 0.72);
+      transition: all 0.2s ease;
+    }
+
+    .admin-nav-btn:hover {
+      background-color: rgba(250, 243, 228, 0.1);
+      color: var(--cream);
+    }
+
+    .admin-nav-btn.active {
+      background-color: var(--tomato);
+      color: var(--cream);
+    }
+
+    .saas-plan-box {
+      padding: 12px;
+      border-radius: 10px;
+      background-color: rgba(250, 243, 228, 0.08);
+      border: 1px solid rgba(250, 243, 228, 0.16);
+      font-size: 12px;
+    }
+
+    .admin-content {
+      padding: 22px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .admin-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .admin-title {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 75;
+      text-transform: uppercase;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(20, 17, 16, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card.k-butter { background-color: var(--butter); }
+    .kpi-card.k-sky { background-color: var(--sky); }
+    .kpi-card.k-pink { background-color: var(--pink); }
+    .kpi-card.k-sage { background-color: var(--sage); }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+
+    .kpi-val {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 78;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .panel-card {
+      background-color: var(--white);
+      border: 1.5px solid rgba(20, 17, 16, 0.1);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    .panel-title {
+      font-family: "Archivo", sans-serif;
+      font-variation-settings: "wght" 800, "wdth" 80;
+      text-transform: uppercase;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      height: 170px;
+      padding-top: 20px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 48px;
+      background-color: var(--tomato);
+      border-radius: 6px 6px 0 0;
+      transition: height 0.4s ease;
+      position: relative;
+    }
+
+    .bar-fill:hover {
+      background-color: var(--ink);
+    }
+
+    .bar-label {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1.5px solid rgba(20, 17, 16, 0.14);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: rgba(20, 17, 16, 0.65);
+    }
+
+    .data-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(20, 17, 16, 0.08);
+      vertical-align: middle;
+    }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    /* Modals & Toast inside SaaS */
+    .saas-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background-color: rgba(20, 17, 16, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .saas-modal-backdrop.open {
+      display: flex;
+    }
+
+    .saas-modal {
+      background-color: var(--cream);
+      color: var(--ink);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border: 2px solid var(--ink);
+    }
+
+    .receipt-paper {
+      background-color: var(--white);
+      border: 1px dashed var(--ink);
+      padding: 16px;
+      font-family: monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 12px 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .saas-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 700;
+      background-color: var(--ink);
+      color: var(--cream);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      transform: translateY(80px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s var(--ease-editorial);
+    }
+
+    .saas-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .pos-layout {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .pos-cart {
+        border-left: none;
+        border-top: 2px solid rgba(20, 17, 16, 0.14);
+        height: auto;
+      }
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        flex-direction: row;
+        padding: 10px;
+        gap: 8px;
+        overflow-x: auto;
+      }
+      .admin-nav-list {
+        flex-direction: row;
+      }
+      .admin-nav-btn {
+        white-space: nowrap;
+        width: auto;
+      }
+      .saas-plan-box { display: none; }
+      .saas-shift-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       LOAD WIPE OVERLAY (z-index: 1000)
+       ======================================================================== -->
+  <div class="load-wipe" id="loadWipe" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+      <path id="wipePath" d="M43 259C296 11.5688 994 -3 922.994 498.259C851.988 999.517 281.229 1004.28 123 767C-35.2287 529.721 179 259 472 259C765 259 792 498.259 659 654C526 809.741 319 755 285 669.001C251 583.001 299 452 496 452C693 452 876.073 639.171 935 937.001" />
+    </svg>
+  </div>
+
+  <!-- ========================================================================
+       CUSTOM BUTTER CURSOR MARQUEE (z-index: 100)
+       ======================================================================== -->
+  <div class="cursor-marquee" id="cursorMarquee" data-cursor-marquee-status="not-active" data-cursor-marquee-running="false" aria-hidden="true">
+    <div class="cursor-marquee-card">
+      <div class="cursor-marquee-track">
+        <span class="cursor-marquee-text main">Launch module →</span>
+        <span class="cursor-marquee-text clone">Launch module →</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FIXED NAVIGATION (z-index: 50)
+       ======================================================================== -->
+  <nav class="site-nav" aria-label="Primary Navigation">
+    <a href="#top" class="nav-logo">Sehat Stock</a>
+
+    <div class="nav-center-pill">
+      <a href="#modules" class="nav-link" data-draw-line>
+        <span>Modules</span>
+        <span class="draw-line-box"></span>
+      </a>
+      <a href="#floor" class="nav-link" data-draw-line>
+        <span>Floor</span>
+        <span class="draw-line-box"></span>
+      </a>
+      <button type="button" class="nav-link" data-draw-line onclick="openWorkspace('pos')">
+        <span>POS App</span>
+        <span class="draw-line-box"></span>
+      </button>
+      <button type="button" class="nav-link" data-draw-line onclick="openWorkspace('admin', 'overview')">
+        <span>Admin</span>
+        <span class="draw-line-box"></span>
+      </button>
+    </div>
+
+    <button type="button" class="nav-launch-btn" onclick="openWorkspace('pos')">
+      <span class="nav-dot"></span>
+      <span>Launch App</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================================
+       MAIN LANDING SHOWCASE
+       ======================================================================== -->
+  <main id="top">
+
+    <!-- SECTION 1: HERO (100vh) -->
+    <section class="hero" id="hero" data-cursor-cards data-threshold="300">
+      <!-- Golden-hour ambient terracotta sunlight & leaf shadows -->
+      <div class="hero-ambient" aria-hidden="true">
+        <svg class="hero-sun-leaves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sunWash" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ef4a23" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#ffd46e" stop-opacity="0.05" />
+            </linearGradient>
+          </defs>
+          <path d="M-60,120 C140,80 280,210 380,320 C240,340 120,280 -60,210 Z" fill="url(#sunWash)" />
+          <path d="M-40,320 C110,280 250,370 330,490 C190,480 80,430 -40,380 Z" fill="#ef4a23" fill-opacity="0.09" />
+          <path d="M1080,-40 C1220,120 1320,260 1500,320 L1500,-40 Z" fill="#ffd46e" fill-opacity="0.26" />
+          <circle cx="1220" cy="180" r="240" fill="#ef4a23" fill-opacity="0.06" />
+        </svg>
+      </div>
+
+      <!-- Hero Cursor Card (8 Pharmacy Visual Slots) -->
+      <div class="hero-cursor-card" id="heroCursorCard" aria-hidden="true">
+        <div class="hero-cursor-media" id="heroCursorMedia">
+          <!-- Slot 0: POS Terminal -->
+          <div class="photo-slot on" data-img-slot="hero-0">
+            <img src="" alt="Pharmacy POS counter" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#ef4a23" />
+              <rect x="34" y="42" width="232" height="156" rx="12" fill="#faf3e4" />
+              <rect x="52" y="64" width="90" height="16" rx="4" fill="#141110" />
+              <rect x="52" y="94" width="196" height="12" rx="4" fill="#ffd46e" />
+              <rect x="52" y="118" width="140" height="12" rx="4" fill="#8fc6e8" />
+              <rect x="52" y="142" width="170" height="12" rx="4" fill="#b9c48a" />
+              <rect x="92" y="218" width="116" height="40" rx="8" fill="#141110" />
+            </svg>
+          </div>
+          <!-- Slot 1: Capsules & Blisters -->
+          <div class="photo-slot" data-img-slot="hero-1">
+            <img src="" alt="Medicine blister packs" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#8fc6e8" />
+              <rect x="55" y="55" width="190" height="190" rx="22" fill="#faf3e4" />
+              <rect x="85" y="95" width="52" height="24" rx="12" fill="#ef4a23" transform="rotate(-25 111 107)" />
+              <rect x="165" y="95" width="52" height="24" rx="12" fill="#ffd46e" transform="rotate(20 191 107)" />
+              <rect x="85" y="175" width="52" height="24" rx="12" fill="#b9c48a" transform="rotate(15 111 187)" />
+              <rect x="165" y="175" width="52" height="24" rx="12" fill="#f6a9c2" transform="rotate(-20 191 187)" />
+            </svg>
+          </div>
+          <!-- Slot 2: Barcode Scan -->
+          <div class="photo-slot" data-img-slot="hero-2">
+            <img src="" alt="Barcode scanning" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#ffd46e" />
+              <rect x="44" y="70" width="212" height="160" rx="14" fill="#141110" />
+              <g fill="#faf3e4">
+                <rect x="74" y="102" width="8" height="96" />
+                <rect x="90" y="102" width="16" height="96" />
+                <rect x="116" y="102" width="6" height="96" />
+                <rect x="132" y="102" width="20" height="96" />
+                <rect x="162" y="102" width="10" height="96" />
+                <rect x="182" y="102" width="18" height="96" />
+                <rect x="210" y="102" width="12" height="96" />
+              </g>
+              <line x1="36" y1="150" x2="264" y2="150" stroke="#ef4a23" stroke-width="6" />
+            </svg>
+          </div>
+          <!-- Slot 3: Batch Expiry -->
+          <div class="photo-slot" data-img-slot="hero-3">
+            <img src="" alt="Batch expiry shelves" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#b9c48a" />
+              <circle cx="150" cy="150" r="95" fill="#faf3e4" />
+              <path d="M150 85 V150 L195 175" stroke="#ef4a23" stroke-width="14" stroke-linecap="round" fill="none" />
+              <circle cx="150" cy="150" r="12" fill="#141110" />
+            </svg>
+          </div>
+          <!-- Slot 4: Rx Prescription -->
+          <div class="photo-slot" data-img-slot="hero-4">
+            <img src="" alt="Prescription log" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#f6a9c2" />
+              <rect x="64" y="40" width="172" height="220" rx="14" fill="#faf3e4" />
+              <text x="88" y="120" font-family="Archivo" font-weight="800" font-size="64" fill="#ef4a23">Rx</text>
+              <rect x="88" y="150" width="124" height="12" rx="4" fill="#141110" />
+              <rect x="88" y="178" width="96" height="12" rx="4" fill="#141110" opacity="0.45" />
+              <rect x="88" y="206" width="110" height="12" rx="4" fill="#141110" opacity="0.45" />
+            </svg>
+          </div>
+          <!-- Slot 5: Multi-Branch Map -->
+          <div class="photo-slot" data-img-slot="hero-5">
+            <img src="" alt="Multi-branch network" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#141110" />
+              <line x1="80" y1="90" x2="210" y2="130" stroke="#ffd46e" stroke-width="4" />
+              <line x1="210" y1="130" x2="120" y2="220" stroke="#8fc6e8" stroke-width="4" />
+              <line x1="80" y1="90" x2="120" y2="220" stroke="#ef4a23" stroke-width="4" />
+              <circle cx="80" cy="90" r="22" fill="#ef4a23" />
+              <circle cx="210" cy="130" r="22" fill="#ffd46e" />
+              <circle cx="120" cy="220" r="22" fill="#b9c48a" />
+            </svg>
+          </div>
+          <!-- Slot 6: Thermal Receipt -->
+          <div class="photo-slot" data-img-slot="hero-6">
+            <img src="" alt="Thermal receipt" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#ef4a23" />
+              <path d="M74 34 H226 V264 L208 248 L190 264 L172 248 L150 264 L128 248 L110 264 L92 248 L74 264 Z" fill="#faf3e4" />
+              <rect x="96" y="70" width="108" height="14" rx="4" fill="#141110" />
+              <rect x="96" y="106" width="108" height="8" rx="3" fill="#141110" opacity="0.35" />
+              <rect x="96" y="128" width="84" height="8" rx="3" fill="#141110" opacity="0.35" />
+              <rect x="96" y="168" width="108" height="16" rx="4" fill="#ef4a23" />
+            </svg>
+          </div>
+          <!-- Slot 7: Supplier Crate -->
+          <div class="photo-slot" data-img-slot="hero-7">
+            <img src="" alt="Supplier restock" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 300 300">
+              <rect width="300" height="300" fill="#8fc6e8" />
+              <rect x="52" y="76" width="196" height="148" rx="14" fill="#faf3e4" />
+              <rect x="132" y="104" width="36" height="92" rx="6" fill="#ef4a23" />
+              <rect x="104" y="132" width="92" height="36" rx="6" fill="#ef4a23" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Headline & CTA -->
+      <div class="hero-content">
+        <h1 class="h-hero" data-text-reveal="chars" data-font-weight-hover data-rest="700" data-near="200" data-radius="400">
+          Stock that<br />never <span class="alt-serif" data-font-weight-hover data-rest="300" data-near="800" data-radius="400">stops</span>
+        </h1>
+
+        <button type="button" class="hero-cta" onclick="openWorkspace('pos')">
+          <span class="hero-cta-text" data-draw-line="always">
+            Open POS terminal
+            <span class="draw-line-box"></span>
+          </span>
+          <span class="hero-cta-arrow" aria-hidden="true">
+            <span class="hero-cta-arrow-inner main">
+              <svg viewBox="0 0 14 14"><path d="M12.94 5.7 9.95 8 6.9 10.37l.84 1.86V0h-2.55v12.23l.85-1.86L3 8 0 5.7V9.05l6.47 4.95 6.47-4.95z"/></svg>
+            </span>
+            <span class="hero-cta-arrow-inner copy">
+              <svg viewBox="0 0 14 14"><path d="M12.94 5.7 9.95 8 6.9 10.37l.84 1.86V0h-2.55v12.23l.85-1.86L3 8 0 5.7V9.05l6.47 4.95 6.47-4.95z"/></svg>
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Bottom Partner Marquee (8 Abstract Tomato Pharmacy Icons) -->
+      <div class="marquee-wrap" id="clientMarquee" aria-hidden="true">
+        <div class="marquee-scroll" id="marqueeScroll">
+          <div class="marquee-collection" id="marqueeCollection">
+            <!-- 1. Medical Cross -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="currentColor"><rect x="24" y="8" width="16" height="48" rx="6"/><rect x="8" y="24" width="48" height="16" rx="6"/></svg>
+            </div>
+            <!-- 2. Capsule Pair -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><rect x="10" y="20" width="20" height="36" rx="10" transform="rotate(-20 20 38)"/><rect x="34" y="10" width="20" height="36" rx="10" transform="rotate(20 44 28)"/></svg>
+            </div>
+            <!-- 3. Mortar & Pestle -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="currentColor"><path d="M10 28 H54 C54 44 44 54 32 54 C20 54 10 44 10 28 Z"/><rect x="34" y="8" width="10" height="24" rx="5" transform="rotate(28 39 20)"/></svg>
+            </div>
+            <!-- 4. Heartbeat Wave -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,34 18,34 25,14 35,50 43,26 50,34 60,34"/></svg>
+            </div>
+            <!-- 5. Shield -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M32 6 L54 16 V32 C54 46 44 54 32 58 C20 54 10 46 10 32 V16 Z"/></svg>
+            </div>
+            <!-- 6. Pill Grid -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="currentColor"><circle cx="20" cy="20" r="8"/><circle cx="44" cy="20" r="8"/><circle cx="20" cy="44" r="8"/><circle cx="44" cy="44" r="8"/></svg>
+            </div>
+            <!-- 7. Flask -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 10 H40 M28 10 V24 L14 50 C12 54 15 56 18 56 H46 C49 56 52 54 50 50 L36 24 V10"/></svg>
+            </div>
+            <!-- 8. Leaf Cross -->
+            <div class="marquee-item">
+              <svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 6 C48 6 56 18 56 34 C56 48 44 58 32 58 C20 58 8 48 8 34 C8 18 16 6 32 6 Z M29 20 V30 H19 V36 H29 V46 H35 V36 H45 V30 H35 V20 Z"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: PINNED 3D MODULE STACK (#modules) -->
+    <section class="modules-section" id="modules" data-featured-stack>
+      <div class="modules-pin" id="modulesPin">
+        <!-- Left Copy Column -->
+        <div class="modules-left" data-scroll-reveal-group>
+          <p class="eyebrow-s" data-scroll-reveal="lines">
+            Built for fast counters. Five tools your pharmacy runs every shift.
+          </p>
+          <h2 class="h-section" data-scroll-reveal="chars" data-font-weight-hover data-rest="700" data-near="200" data-radius="400">
+            Core<br /><span class="alt-serif" data-font-weight-hover data-rest="300" data-near="800" data-radius="400">modules</span>
+          </h2>
+        </div>
+
+        <!-- Right 3D Card Stage -->
+        <div class="modules-stage" id="modulesStage">
+          <div class="modules-stack" id="modulesStack">
+            <!-- Card 1: FAST POS BILLING -->
+            <div class="module-slide" data-cursor-marquee-text="Launch module →" onclick="openWorkspace('pos')">
+              <div class="module-card bg-tomato">
+                <div class="module-card-inner photo-slot" data-img-slot="mod-1">
+                  <img src="" alt="Fast POS Billing" class="user-photo" />
+                  <svg class="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
+                    <rect width="700" height="400" fill="#231c19" />
+                    <rect x="44" y="38" width="380" height="290" rx="14" fill="#faf3e4" />
+                    <rect x="448" y="38" width="208" height="290" rx="14" fill="#ffd46e" />
+                    <rect x="70" y="68" width="160" height="22" rx="6" fill="#ef4a23" />
+                    <rect x="70" y="112" width="328" height="44" rx="8" fill="#e9dcc6" />
+                    <rect x="70" y="172" width="154" height="124" rx="10" fill="#8fc6e8" opacity="0.65" />
+                    <rect x="244" y="172" width="154" height="124" rx="10" fill="#b9c48a" opacity="0.65" />
+                    <rect x="472" y="72" width="160" height="18" rx="4" fill="#141110" />
+                    <rect x="472" y="112" width="160" height="12" rx="4" fill="#141110" opacity="0.3" />
+                    <rect x="472" y="138" width="130" height="12" rx="4" fill="#141110" opacity="0.3" />
+                    <rect x="472" y="256" width="160" height="44" rx="8" fill="#ef4a23" />
+                  </svg>
+                </div>
+                <div class="module-card-grad"></div>
+                <h3 class="module-card-title">Fast POS Billing</h3>
+              </div>
+            </div>
+
+            <!-- Card 2: BATCH & EXPIRY -->
+            <div class="module-slide" data-cursor-marquee-text="Launch module →" onclick="openWorkspace('admin', 'inventory')">
+              <div class="module-card bg-sky">
+                <div class="module-card-inner photo-slot" data-img-slot="mod-2">
+                  <img src="" alt="Batch and Expiry Inventory" class="user-photo" />
+                  <svg class="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
+                    <rect width="700" height="400" fill="#182229" />
+                    <rect x="44" y="42" width="612" height="64" rx="12" fill="#faf3e4" />
+                    <rect x="44" y="126" width="612" height="54" rx="10" fill="#b9c48a" />
+                    <rect x="44" y="196" width="612" height="54" rx="10" fill="#ffd46e" />
+                    <rect x="44" y="266" width="612" height="54" rx="10" fill="#ef4a23" />
+                  </svg>
+                </div>
+                <div class="module-card-grad"></div>
+                <h3 class="module-card-title">Batch &amp; Expiry</h3>
+              </div>
+            </div>
+
+            <!-- Card 3: SUPPLIER LEDGER -->
+            <div class="module-slide" data-cursor-marquee-text="Launch module →" onclick="openWorkspace('admin', 'suppliers')">
+              <div class="module-card bg-butter">
+                <div class="module-card-inner photo-slot" data-img-slot="mod-3">
+                  <img src="" alt="Supplier Ledger" class="user-photo" />
+                  <svg class="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
+                    <rect width="700" height="400" fill="#241e16" />
+                    <rect x="44" y="42" width="290" height="140" rx="14" fill="#faf3e4" />
+                    <rect x="366" y="42" width="290" height="140" rx="14" fill="#8fc6e8" />
+                    <rect x="44" y="206" width="290" height="140" rx="14" fill="#f6a9c2" />
+                    <rect x="366" y="206" width="290" height="140" rx="14" fill="#b9c48a" />
+                  </svg>
+                </div>
+                <div class="module-card-grad"></div>
+                <h3 class="module-card-title">Supplier Ledger</h3>
+              </div>
+            </div>
+
+            <!-- Card 4: BRANCH ADMIN -->
+            <div class="module-slide" data-cursor-marquee-text="Launch module →" onclick="openWorkspace('admin', 'branches')">
+              <div class="module-card bg-sage">
+                <div class="module-card-inner photo-slot" data-img-slot="mod-4">
+                  <img src="" alt="Branch Admin SaaS" class="user-photo" />
+                  <svg class="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
+                    <rect width="700" height="400" fill="#1c2219" />
+                    <rect x="64" y="180" width="76" height="150" rx="8" fill="#ffd46e" />
+                    <rect x="172" y="110" width="76" height="220" rx="8" fill="#ef4a23" />
+                    <rect x="280" y="140" width="76" height="190" rx="8" fill="#8fc6e8" />
+                    <rect x="388" y="70" width="76" height="260" rx="8" fill="#b9c48a" />
+                    <rect x="496" y="125" width="76" height="205" rx="8" fill="#f6a9c2" />
+                  </svg>
+                </div>
+                <div class="module-card-grad"></div>
+                <h3 class="module-card-title">Branch Admin</h3>
+              </div>
+            </div>
+
+            <!-- Card 5: PATIENT RX LOGS -->
+            <div class="module-slide" data-cursor-marquee-text="Launch module →" onclick="openWorkspace('admin', 'sales')">
+              <div class="module-card bg-pink">
+                <div class="module-card-inner photo-slot" data-img-slot="mod-5">
+                  <img src="" alt="Patient Rx Logs" class="user-photo" />
+                  <svg class="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
+                    <rect width="700" height="400" fill="#26181e" />
+                    <rect x="80" y="46" width="540" height="308" rx="16" fill="#faf3e4" />
+                    <text x="120" y="140" font-family="Archivo" font-weight="800" font-size="76" fill="#ef4a23">Rx</text>
+                    <rect x="260" y="88" width="310" height="22" rx="6" fill="#141110" />
+                    <rect x="260" y="132" width="240" height="16" rx="5" fill="#141110" opacity="0.35" />
+                    <rect x="120" y="210" width="450" height="18" rx="5" fill="#b9c48a" />
+                    <rect x="120" y="248" width="380" height="18" rx="5" fill="#ffd46e" />
+                  </svg>
+                </div>
+                <div class="module-card-grad"></div>
+                <h3 class="module-card-title">Patient Rx Logs</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rotating Tomato SVG Badge -->
+          <div class="modules-badge" id="modulesBadge" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <defs>
+                <path id="badgeCirclePath" d="M 100, 100 m -70, 0 a 70,70 0 1,1 140,0 a 70,70 0 1,1 -140,0" />
+              </defs>
+              <circle cx="100" cy="100" r="98" fill="#ef4a23" />
+              <text fill="#faf3e4" font-family="Archivo" font-size="22" font-weight="800" style="font-variation-settings:'wght' 800,'wdth' 80;">
+                <textPath href="#badgeCirclePath" textLength="436" lengthAdjust="spacing">SCAN · BILL · TRACK · RESTOCK · </textPath>
+              </text>
+              <g stroke="#faf3e4" stroke-width="5" stroke-linecap="round" fill="none">
+                <circle cx="100" cy="100" r="17" />
+                <line x1="100" y1="68" x2="100" y2="76" />
+                <line x1="100" y1="124" x2="100" y2="132" />
+                <line x1="68" y1="100" x2="76" y2="100" />
+                <line x1="124" y1="100" x2="132" y2="100" />
+                <line x1="77" y1="77" x2="83" y2="83" />
+                <line x1="117" y1="117" x2="123" y2="123" />
+                <line x1="123" y1="77" x2="117" y2="83" />
+                <line x1="83" y1="117" x2="77" y2="123" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: TALL DARK-THEME PARALLAX (#floor) -->
+    <section class="floor-section" id="floor" data-page-theme="dark">
+      <div class="floor-sticky">
+        <div class="floor-center" data-scroll-reveal-group>
+          <!-- Oval Sehat Stock Stamp (Momentum Hover) -->
+          <div class="floor-stamp" data-momentum-hover>
+            <svg viewBox="0 0 220 130">
+              <ellipse cx="110" cy="65" rx="100" ry="56" fill="#faf3e4" stroke="#ef4a23" stroke-width="10" />
+              <text x="110" y="78" text-anchor="middle" font-family="Yellowtail" font-size="40" fill="#ef4a23" transform="rotate(-7 110 65)">Sehat Stock</text>
+            </svg>
+          </div>
+
+          <p class="eyebrow-m" data-scroll-reveal="lines">From front counter to head office</p>
+
+          <h2 class="h-team" data-scroll-reveal="chars" data-font-weight-hover data-rest="700" data-near="200" data-radius="400">
+            <span class="alt-serif" data-font-weight-hover data-rest="300" data-near="800" data-radius="400">Run</span> the <span class="alt-serif" data-font-weight-hover data-rest="300" data-near="800" data-radius="400">floor</span>
+          </h2>
+
+          <p class="editorial-p" data-scroll-reveal="element">
+            Cashiers scan and bill in four seconds. Managers track batches, suppliers, and branch margins from one dashboard.
+          </p>
+
+          <button type="button" class="floor-cta-btn" onclick="openWorkspace('pos')">
+            Enter Sehat Stock Workspace
+          </button>
+        </div>
+      </div>
+
+      <!-- 12 Parallax Cards rising over the sticky title -->
+      <div class="floor-photos" id="floorPhotos">
+        <!-- Left 1 -->
+        <div class="floor-card side-left is-odd" data-speed="1" data-mtop="1" data-momentum-hover style="left:2.5vw; top:3%; width:14rem; transform:rotate(-4deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-1">
+            <img src="" alt="Cashier at POS" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ffd46e"/><circle cx="120" cy="110" r="46" fill="#141110"/><path d="M52 270 C52 210 188 210 188 270 Z" fill="#ef4a23"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:-7deg;">CASHIER</span>
+        </div>
+
+        <!-- Left 2 -->
+        <div class="floor-card side-left is-even" data-speed="0.6" data-mtop="2" data-momentum-hover style="left:21vw; top:19%; width:11rem; transform:rotate(3deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-2">
+            <img src="" alt="Barcode scan" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#2a2421"/><g fill="#faf3e4"><rect x="44" y="80" width="12" height="120"/><rect x="68" y="80" width="22" height="120"/><rect x="104" y="80" width="8" height="120"/><rect x="124" y="80" width="26" height="120"/><rect x="164" y="80" width="14" height="120"/></g><line x1="20" y1="140" x2="220" y2="140" stroke="#ef4a23" stroke-width="6"/></svg>
+            <span class="floor-tag">BARCODE SCAN</span>
+          </div>
+        </div>
+
+        <!-- Left 3 -->
+        <div class="floor-card side-left is-odd" data-speed="1.3" data-mtop="3" data-momentum-hover style="left:3vw; top:33%; width:13rem; transform:rotate(5deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-3">
+            <img src="" alt="Pharmacist verifying Rx" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#8fc6e8"/><rect x="48" y="54" width="144" height="180" rx="14" fill="#faf3e4"/><text x="72" y="138" font-family="Archivo" font-weight="800" font-size="56" fill="#ef4a23">Rx</text></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:4deg;">PHARMACIST</span>
+        </div>
+
+        <!-- Left 4 -->
+        <div class="floor-card side-left is-even" data-speed="0.8" data-mtop="4" data-momentum-hover style="left:23vw; top:49%; width:13.5rem; transform:rotate(-3deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-4">
+            <img src="" alt="Batch tracking" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#b9c48a"/><rect x="34" y="64" width="172" height="44" rx="8" fill="#faf3e4"/><rect x="34" y="126" width="172" height="44" rx="8" fill="#ffd46e"/><rect x="34" y="188" width="172" height="44" rx="8" fill="#ef4a23"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:-5deg;">BATCHES</span>
+        </div>
+
+        <!-- Left 5 -->
+        <div class="floor-card side-left is-odd" data-speed="1.15" data-mtop="5" data-momentum-hover style="left:2vw; top:64%; width:11.5rem; transform:rotate(-6deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-5">
+            <img src="" alt="Expiry alert" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ef4a23"/><circle cx="120" cy="140" r="64" fill="#faf3e4"/><path d="M120 96 V140 L152 158" stroke="#141110" stroke-width="10" stroke-linecap="round" fill="none"/></svg>
+            <span class="floor-tag">EXPIRY ALERT</span>
+          </div>
+        </div>
+
+        <!-- Left 6 -->
+        <div class="floor-card side-left is-even" data-speed="0.7" data-mtop="6" data-momentum-hover style="left:20vw; top:79%; width:14rem; transform:rotate(4deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-6">
+            <img src="" alt="Supplier deliveries" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#f6a9c2"/><rect x="44" y="80" width="152" height="126" rx="14" fill="#faf3e4"/><rect x="106" y="106" width="28" height="74" rx="5" fill="#ef4a23"/><rect x="83" y="129" width="74" height="28" rx="5" fill="#ef4a23"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:6deg;">SUPPLIERS</span>
+        </div>
+
+        <!-- Right 1 -->
+        <div class="floor-card side-right is-odd" data-speed="0.75" data-mtop="7" data-momentum-hover style="right:3vw; top:2%; width:13.5rem; transform:rotate(4deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-7">
+            <img src="" alt="Pharmacy owner" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#b9c48a"/><rect x="42" y="160" width="38" height="90" rx="6" fill="#faf3e4"/><rect x="100" y="100" width="38" height="150" rx="6" fill="#ef4a23"/><rect x="158" y="64" width="38" height="186" rx="6" fill="#141110"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:5deg;">OWNER</span>
+        </div>
+
+        <!-- Right 2 -->
+        <div class="floor-card side-right is-even" data-speed="1.25" data-mtop="8" data-momentum-hover style="right:22vw; top:17%; width:11rem; transform:rotate(-5deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-8">
+            <img src="" alt="Shift close report" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ffd46e"/><rect x="48" y="54" width="144" height="188" rx="10" fill="#faf3e4"/><rect x="68" y="88" width="104" height="14" rx="4" fill="#141110"/><rect x="68" y="118" width="80" height="10" rx="4" fill="#141110" opacity="0.4"/><rect x="68" y="142" width="96" height="10" rx="4" fill="#141110" opacity="0.4"/></svg>
+            <span class="floor-tag">SHIFT CLOSE</span>
+          </div>
+        </div>
+
+        <!-- Right 3 -->
+        <div class="floor-card side-right is-odd" data-speed="0.9" data-mtop="9" data-momentum-hover style="right:2.5vw; top:32%; width:14rem; transform:rotate(-3deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-9">
+            <img src="" alt="Patient refills" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#f6a9c2"/><circle cx="120" cy="140" r="68" fill="#faf3e4"/><rect x="96" y="112" width="48" height="56" rx="24" fill="#ef4a23"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:-6deg;">REFILLS</span>
+        </div>
+
+        <!-- Right 4 -->
+        <div class="floor-card side-right is-even" data-speed="1.4" data-mtop="10" data-momentum-hover style="right:23vw; top:48%; width:13rem; transform:rotate(5deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-10">
+            <img src="" alt="Profit margins" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#8fc6e8"/><polyline points="32,210 88,160 132,180 206,86" fill="none" stroke="#ef4a23" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:4deg;">MARGINS</span>
+        </div>
+
+        <!-- Right 5 -->
+        <div class="floor-card side-right is-odd" data-speed="0.65" data-mtop="11" data-momentum-hover style="right:3vw; top:63%; width:11.5rem; transform:rotate(6deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-11">
+            <img src="" alt="Cloud sync" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#231f1d"/><circle cx="96" cy="144" r="36" fill="#8fc6e8"/><circle cx="144" cy="144" r="42" fill="#8fc6e8"/><rect x="96" y="144" width="52" height="42" fill="#8fc6e8"/></svg>
+            <span class="floor-tag">CLOUD SYNC</span>
+          </div>
+        </div>
+
+        <!-- Right 6 -->
+        <div class="floor-card side-right is-even" data-speed="1.05" data-mtop="12" data-momentum-hover style="right:20vw; top:78%; width:14rem; transform:rotate(-4deg);">
+          <div class="floor-card-frame photo-slot" data-img-slot="floor-12">
+            <img src="" alt="Multi-branch stores" class="user-photo" />
+            <svg class="slot-art" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ffd46e"/><circle cx="72" cy="100" r="24" fill="#ef4a23"/><circle cx="168" cy="128" r="24" fill="#141110"/><circle cx="110" cy="212" r="24" fill="#8fc6e8"/></svg>
+          </div>
+          <span class="floor-sticker" style="--st-rot:-4deg;">BRANCHES</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       INTERACTIVE SEHAT STOCK SAAS WORKSPACE (#app-workspace, z-index: 500)
+       ======================================================================== -->
+  <div id="app-workspace" role="dialog" aria-label="Sehat Stock SaaS Workspace">
+    <!-- Top SaaS Bar -->
+    <header class="saas-topbar">
+      <div class="saas-brand-group">
+        <span class="saas-logo">Sehat Stock</span>
+        <div class="saas-mode-switch">
+          <button type="button" class="saas-mode-btn active" id="btnModePos" onclick="switchWorkspaceMode('pos')">Cashier POS</button>
+          <button type="button" class="saas-mode-btn" id="btnModeAdmin" onclick="switchWorkspaceMode('admin')">Admin SaaS</button>
+        </div>
+      </div>
+
+      <div class="saas-controls">
+        <select class="saas-select" id="branchSelect" onchange="changeBranch(this.value)" aria-label="Select Branch">
+          <option value="Lahore Main">Lahore Main</option>
+          <option value="Gulberg III">Gulberg III</option>
+          <option value="DHA Phase 5">DHA Phase 5</option>
+        </select>
+
+        <span class="saas-shift-pill">
+          <span class="saas-shift-dot"></span>
+          Shift Active
+        </span>
+
+        <button type="button" class="saas-btn saas-btn-outline" onclick="resetDemoData()">Reset Demo Data</button>
+        <button type="button" class="saas-btn saas-btn-ink" onclick="closeWorkspace()">← Showcase</button>
+      </div>
+    </header>
+
+    <!-- Workspace Body -->
+    <div class="saas-body">
+
+      <!-- MODE A: CASHIER POS -->
+      <div class="pos-layout" id="posView">
+        <!-- Left Catalog -->
+        <div class="pos-catalog">
+          <div class="pos-search-row">
+            <input type="text" class="pos-search-input" id="posSearch" placeholder="Scan barcode or search medicine name, generic salt..." oninput="renderPosGrid()" />
+          </div>
+          <div class="pos-cat-pills" id="posCatPills"></div>
+          <div class="pos-grid" id="posGrid"></div>
+        </div>
+
+        <!-- Right Live Bill Cart -->
+        <aside class="pos-cart">
+          <div class="pos-cart-head">
+            <span class="pos-cart-title">Current Bill</span>
+            <button type="button" class="saas-btn saas-btn-outline" style="height:28px; padding:0 10px;" onclick="clearCart()">Clear</button>
+          </div>
+
+          <div class="pos-patient-box">
+            <input type="text" class="mini-input" id="patientName" placeholder="Patient name (Walk-in)" />
+            <input type="text" class="mini-input" id="patientPhone" placeholder="Phone (03xx-xxxxxxx)" />
+            <label class="rx-toggle-row">
+              <span>Prescription (Rx) Verified</span>
+              <input type="checkbox" id="rxToggle" />
+            </label>
+          </div>
+
+          <div class="pos-cart-items" id="cartItems"></div>
+
+          <div class="pos-cart-footer">
+            <div class="pay-methods">
+              <button type="button" class="pay-btn active" data-pay="Cash" onclick="setPaymentMethod('Cash')">Cash</button>
+              <button type="button" class="pay-btn" data-pay="Card" onclick="setPaymentMethod('Card')">Card</button>
+              <button type="button" class="pay-btn" data-pay="JazzCash" onclick="setPaymentMethod('JazzCash')">JazzCash</button>
+            </div>
+
+            <div class="calc-grid">
+              <div class="form-field">
+                <label for="discountInput">Discount %</label>
+                <input type="number" class="mini-input" id="discountInput" min="0" max="50" value="0" oninput="renderCart()" />
+              </div>
+              <div class="form-field">
+                <label for="tenderedInput">Cash Tendered (PKR)</label>
+                <input type="number" class="mini-input" id="tenderedInput" min="0" placeholder="0" oninput="renderCart()" />
+              </div>
+            </div>
+
+            <div class="totals-box" id="cartTotals"></div>
+
+            <button type="button" class="saas-btn saas-btn-tomato" style="height:44px; font-size:13px;" onclick="completeSale()">
+              Complete Sale &amp; Print Receipt
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- MODE B: ADMIN SAAS DASHBOARD -->
+      <div class="admin-layout" id="adminView" style="display:none;">
+        <aside class="admin-sidebar">
+          <div class="admin-nav-list">
+            <button type="button" class="admin-nav-btn active" data-tab="overview" onclick="switchAdminTab('overview')">Overview</button>
+            <button type="button" class="admin-nav-btn" data-tab="inventory" onclick="switchAdminTab('inventory')">Inventory &amp; Batches</button>
+            <button type="button" class="admin-nav-btn" data-tab="suppliers" onclick="switchAdminTab('suppliers')">Suppliers &amp; POs</button>
+            <button type="button" class="admin-nav-btn" data-tab="branches" onclick="switchAdminTab('branches')">Branches &amp; Staff</button>
+            <button type="button" class="admin-nav-btn" data-tab="sales" onclick="switchAdminTab('sales')">Sales &amp; Rx Ledger</button>
+          </div>
+
+          <div class="saas-plan-box">
+            <div style="font-weight:800; color:var(--butter); text-transform:uppercase;">Enterprise SaaS</div>
+            <div style="opacity:0.75; margin-top:4px;">3 Active Branches · Cloud Sync On</div>
+          </div>
+        </aside>
+
+        <section class="admin-content" id="adminContent"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NEW MEDICINE -->
+  <div class="saas-modal-backdrop" id="addMedModal">
+    <div class="saas-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="panel-title" style="margin:0;">Add New Medicine</h3>
+        <button type="button" class="saas-btn saas-btn-outline" style="height:30px;" onclick="closeModal('addMedModal')">Close</button>
+      </div>
+      <form id="addMedForm" onsubmit="handleAddMedicine(event)">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Medicine Name</label>
+            <input type="text" class="mini-input" id="fName" required placeholder="e.g., Panadol CF" />
+          </div>
+          <div class="form-field full">
+            <label>Generic Salt</label>
+            <input type="text" class="mini-input" id="fSalt" required placeholder="e.g., Paracetamol + Pseudoephedrine" />
+          </div>
+          <div class="form-field">
+            <label>Category</label>
+            <select class="mini-input" id="fCat">
+              <option>Antibiotic</option>
+              <option>Pain Relief</option>
+              <option>Gastro</option>
+              <option>Diabetes</option>
+              <option>Cardiac</option>
+              <option>Syrup</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Batch No</label>
+            <input type="text" class="mini-input" id="fBatch" required placeholder="B-2026-99" />
+          </div>
+          <div class="form-field">
+            <label>Expiry Date</label>
+            <input type="date" class="mini-input" id="fExpiry" required />
+          </div>
+          <div class="form-field">
+            <label>Initial Stock</label>
+            <input type="number" class="mini-input" id="fStock" required min="1" value="50" />
+          </div>
+          <div class="form-field">
+            <label>Buy Price (PKR)</label>
+            <input type="number" class="mini-input" id="fBuy" required min="1" value="120" />
+          </div>
+          <div class="form-field">
+            <label>Sell Price (PKR)</label>
+            <input type="number" class="mini-input" id="fSell" required min="1" value="160" />
+          </div>
+        </div>
+        <button type="submit" class="saas-btn saas-btn-tomato" style="width:100%; height:40px;">Save Medicine to Stock</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: THERMAL RECEIPT PREVIEW -->
+  <div class="saas-modal-backdrop" id="receiptModal">
+    <div class="saas-modal" style="max-width:400px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="panel-title" style="margin:0;">Thermal Receipt</h3>
+        <button type="button" class="saas-btn saas-btn-outline" style="height:30px;" onclick="closeModal('receiptModal')">Close</button>
+      </div>
+      <div class="receipt-paper" id="receiptPaper"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="saas-btn saas-btn-tomato" style="flex:1;" onclick="window.print()">Print Receipt</button>
+        <button type="button" class="saas-btn saas-btn-ink" style="flex:1;" onclick="closeModal('receiptModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="saas-toast" id="saasToast"></div>
+
+  <!-- ========================================================================
+       LIBRARIES (LOADED IN EXACT ORDER)
+       ======================================================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.17/dist/lenis.min.js"></script>
+
+  <script>
+    /* ========================================================================
+       PART 1: KOLIBRIE EDITORIAL MOTION & INTERACTIONS
+       ======================================================================== */
+    let lenisInstance = null;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hasFineHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    // 4-second failsafe so main never stays hidden
+    const failsafeTimer = setTimeout(() => {
+      document.documentElement.setAttribute("data-page-ready", "true");
+      const wipe = document.getElementById("loadWipe");
+      if (wipe) wipe.setAttribute("data-transition-ready", "true");
+      document.querySelectorAll("[data-text-reveal], [data-scroll-reveal]").forEach((el) => {
+        el.style.visibility = "visible";
+      });
+    }, 4000);
+
+    function revealFallback() {
+      clearTimeout(failsafeTimer);
+      document.documentElement.setAttribute("data-page-ready", "true");
+      const wipe = document.getElementById("loadWipe");
+      if (wipe) wipe.setAttribute("data-transition-ready", "true");
+      document.querySelectorAll("[data-text-reveal], [data-scroll-reveal]").forEach((el) => {
+        el.style.visibility = "visible";
+      });
+    }
+
+    // 6 hand-drawn SVG underline variants
+    const DRAW_LINES = [
+      "M5 20.9999C26.7762 16.2245 49.5532 11.5572 71.7979 14.6666C84.9553 16.5057 97.0392 21.8432 109.987 24.3888C116.413 25.6523 123.012 25.5143 129.042 22.6388C135.981 19.3303 142.586 15.1422 150.092 13.3333C156.799 11.7168 161.702 14.6225 167.887 16.8333C181.562 21.7212 194.975 22.6234 209.252 21.3888C224.678 20.0548 239.912 17.991 255.42 18.3055C272.027 18.6422 288.409 18.867 305 17.9999",
+      "M5 24.2592C26.233 20.2879 47.7083 16.9968 69.135 13.8421C98.0469 9.5853 128.407 4.02322 158.059 5.14674C172.583 5.69708 187.686 8.66104 201.598 11.9696C207.232 13.3093 215.437 14.9471 220.137 18.3619C224.401 21.4596 220.737 25.6575 217.184 27.6168C208.309 32.5097 197.199 34.281 186.698 34.8486C183.159 35.0399 147.197 36.2657 155.105 26.5837C158.11 22.9053 162.993 20.6229 167.764 18.7924C178.386 14.7164 190.115 12.1115 201.624 10.3984C218.367 7.90626 235.528 7.06127 252.521 7.49276C258.455 7.64343 264.389 7.92791 270.295 8.41825C280.321 9.25056 296 10.8932 305 13.0242",
+      "M5 29.5014C9.61174 24.4515 12.9521 17.9873 20.9532 17.5292C23.7742 17.3676 27.0987 17.7897 29.6575 19.0014C33.2644 20.7093 35.6481 24.0004 39.4178 25.5014C48.3911 29.0744 55.7503 25.7731 63.3048 21.0292C67.9902 18.0869 73.7668 16.1366 79.3721 17.8903C85.1682 19.7036 88.2173 26.2464 94.4121 27.2514C102.584 28.5771 107.023 25.5064 113.276 20.6125C119.927 15.4067 128.83 12.3333 137.249 15.0014C141.418 16.3225 143.116 18.7528 146.581 21.0014C149.621 22.9736 152.78 23.6197 156.284 24.2514C165.142 25.8479 172.315 17.5185 179.144 13.5014C184.459 10.3746 191.785 8.74853 195.868 14.5292C199.252 19.3205 205.597 22.9057 211.621 22.5014C215.553 22.2374 220.183 17.8356 222.979 15.5569C225.4 13.5845 227.457 11.1105 230.742 10.5292C232.718 10.1794 234.784 12.9691 236.164 14.0014C238.543 15.7801 240.717 18.4775 243.356 19.8903C249.488 23.1729 255.706 21.2551 261.079 18.0014C266.571 14.6754 270.439 11.5202 277.146 13.6125C280.725 14.7289 283.221 17.209 286.393 19.0014C292.321 22.3517 298.255 22.5014 305 22.5014",
+      "M17.0039 32.6826C32.2307 32.8412 47.4552 32.8277 62.676 32.8118C67.3044 32.807 96.546 33.0555 104.728 32.0775C113.615 31.0152 104.516 28.3028 102.022 27.2826C89.9573 22.3465 77.3751 19.0254 65.0451 15.0552C57.8987 12.7542 37.2813 8.49399 44.2314 6.10216C50.9667 3.78422 64.2873 5.81914 70.4249 5.96641C105.866 6.81677 141.306 7.58809 176.75 8.59886C217.874 9.77162 258.906 11.0553 300 14.4892",
+      "M4.99805 20.9998C65.6267 17.4649 126.268 13.845 187.208 12.8887C226.483 12.2723 265.751 13.2796 304.998 13.9998",
+      "M5 29.8857C52.3147 26.9322 99.4329 21.6611 146.503 17.1765C151.753 16.6763 157.115 15.9505 162.415 15.6551C163.28 15.6069 165.074 15.4123 164.383 16.4275C161.704 20.3627 157.134 23.7551 153.95 27.4983C153.209 28.3702 148.194 33.4751 150.669 34.6605C153.638 36.0819 163.621 32.6063 165.039 32.2029C178.55 28.3608 191.49 23.5968 204.869 19.5404C231.903 11.3436 259.347 5.83254 288.793 5.12258C294.094 4.99476 299.722 4.82265 305 5.45025"
+    ];
+
+    function initDrawLines() {
+      let variantIdx = Math.floor(Math.random() * DRAW_LINES.length);
+      document.querySelectorAll("[data-draw-line]").forEach((el) => {
+        const box = el.querySelector(".draw-line-box");
+        if (!box) return;
+        const isAlways = el.getAttribute("data-draw-line") === "always";
+
+        const createSvg = () => {
+          const d = DRAW_LINES[variantIdx % DRAW_LINES.length];
+          variantIdx++;
+          box.innerHTML = `<svg viewBox="0 0 310 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></svg>`;
+          return box.querySelector("path");
+        };
+
+        if (isAlways) {
+          const path = createSvg();
+          if (typeof DrawSVGPlugin !== "undefined" && !prefersReduced) {
+            gsap.set(path, { drawSVG: "0%" });
+            gsap.to(path, { drawSVG: "100%", duration: 0.6, delay: 1.3, ease: "power2.inOut" });
+          }
+        } else {
+          let activeTween = null;
+          el.addEventListener("mouseenter", () => {
+            const path = createSvg();
+            if (typeof DrawSVGPlugin !== "undefined") {
+              gsap.set(path, { drawSVG: "0%" });
+              activeTween = gsap.to(path, { drawSVG: "100%", duration: 0.5, ease: "power2.inOut" });
+            }
+          });
+          el.addEventListener("mouseleave", () => {
+            const path = box.querySelector("path");
+            if (!path) return;
+            const erase = () => {
+              if (typeof DrawSVGPlugin !== "undefined") {
+                gsap.to(path, {
+                  drawSVG: "100% 100%",
+                  duration: 0.5,
+                  ease: "power2.inOut",
+                  onComplete: () => { box.innerHTML = ""; }
+                });
+              } else {
+                box.innerHTML = "";
+              }
+            };
+            if (activeTween && activeTween.isActive()) {
+              activeTween.eventCallback("onComplete", erase);
+            } else {
+              erase();
+            }
+          });
+        }
+      });
+    }
+
+    function initSmoothScroll() {
+      if (prefersReduced || typeof Lenis === "undefined") return;
+      lenisInstance = new Lenis({ lerp: 0.165, wheelMultiplier: 1.25 });
+      lenisInstance.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => {
+        if (lenisInstance) lenisInstance.raf(time * 1000);
+      });
+      gsap.ticker.lagSmoothing(0);
+
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", (e) => {
+          const id = anchor.getAttribute("href");
+          const target = id === "#top" ? 0 : document.querySelector(id);
+          if (target !== null) {
+            e.preventDefault();
+            if (lenisInstance) {
+              lenisInstance.scrollTo(target, { duration: 1.4 });
+            } else {
+              window.scrollTo({ top: target === 0 ? 0 : target.offsetTop, behavior: "smooth" });
+            }
+          }
+        });
+      });
+    }
+
+    function initTextReveals() {
+      if (prefersReduced || typeof SplitText === "undefined") {
+        document.querySelectorAll("[data-text-reveal], [data-scroll-reveal]").forEach((el) => {
+          el.style.visibility = "visible";
+        });
+        return;
+      }
+
+      // Hero Load Reveal
+      document.querySelectorAll("[data-text-reveal]").forEach((el) => {
+        el.style.visibility = "visible";
+        const mode = el.getAttribute("data-text-reveal");
+        const split = new SplitText(el, {
+          type: mode === "chars" ? "chars,words,lines" : "lines,words",
+          linesClass: "line",
+          charsClass: "char",
+          mask: "lines"
+        });
+        const targets = mode === "chars" ? split.chars : split.lines;
+        gsap.from(targets, {
+          yPercent: 135,
+          duration: 1,
+          ease: "expo.out",
+          stagger: mode === "chars" ? 0.0175 : 0.07,
+          delay: 0.6,
+          onComplete: () => {
+            el.dispatchEvent(new CustomEvent("reveal:done"));
+          }
+        });
+      });
+
+      // Scroll Reveal Groups
+      document.querySelectorAll("[data-scroll-reveal-group]").forEach((group) => {
+        const items = group.querySelectorAll("[data-scroll-reveal]");
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: group,
+            start: "top 85%",
+            once: true
+          }
+        });
+
+        items.forEach((el, idx) => {
+          const mode = el.getAttribute("data-scroll-reveal");
+          const offset = idx * 0.12;
+          if (mode === "element") {
+            gsap.set(el, { visibility: "visible", y: 24, autoAlpha: 0 });
+            tl.to(el, { y: 0, autoAlpha: 1, duration: 0.8, ease: "expo.out" }, offset);
+          } else {
+            el.style.visibility = "visible";
+            const split = new SplitText(el, {
+              type: mode === "chars" ? "chars,words,lines" : "lines,words",
+              linesClass: "line",
+              charsClass: "char",
+              mask: "lines"
+            });
+            const targets = mode === "chars" ? split.chars : split.lines;
+            tl.from(targets, {
+              yPercent: 135,
+              duration: 1,
+              ease: "expo.out",
+              stagger: mode === "chars" ? 0.0175 : 0.07
+            }, offset);
+          }
+        });
+      });
+    }
+
+    function initFontWeightHover() {
+      if (!hasFineHover || prefersReduced) return;
+
+      const charEntries = [];
+      let pointerPageX = -9999;
+      let pointerPageY = -9999;
+      let lastScrollY = window.scrollY;
+
+      const setupChars = () => {
+        charEntries.length = 0;
+        document.querySelectorAll("[data-font-weight-hover] .char").forEach((ch) => {
+          const host = ch.closest("[data-font-weight-hover]");
+          if (!host) return;
+          const rest = parseFloat(host.getAttribute("data-rest") || "700");
+          const near = parseFloat(host.getAttribute("data-near") || "200");
+          const radius = parseFloat(host.getAttribute("data-radius") || "400");
+          const isSerif = host.classList.contains("alt-serif");
+
+          ch.style.setProperty("--wght", rest);
+          ch.style.fontVariationSettings = isSerif
+            ? `"wght" var(--wght), "wdth" 87.5, "opsz" 120`
+            : `"wght" var(--wght), "wdth" 72`;
+
+          const rect = ch.getBoundingClientRect();
+          charEntries.push({
+            el: ch,
+            rest,
+            near,
+            radius,
+            current: rest,
+            cx: rect.left + rect.width / 2 + window.scrollX,
+            cy: rect.top + rect.height / 2 + window.scrollY,
+            quick: gsap.quickTo(ch, "--wght", { duration: 0.4, ease: "power2.out" })
+          });
+        });
+      };
+
+      const remeasure = () => {
+        charEntries.forEach((item) => {
+          const rect = item.el.getBoundingClientRect();
+          item.cx = rect.left + rect.width / 2 + window.scrollX;
+          item.cy = rect.top + rect.height / 2 + window.scrollY;
+        });
+      };
+
+      setTimeout(setupChars, 1100);
+      window.addEventListener("resize", remeasure);
+      window.addEventListener("scroll", () => {
+        const dy = window.scrollY - lastScrollY;
+        lastScrollY = window.scrollY;
+        pointerPageY += dy;
+        remeasure();
+      }, { passive: true });
+
+      window.addEventListener("pointermove", (e) => {
+        pointerPageX = e.clientX + window.scrollX;
+        pointerPageY = e.clientY + window.scrollY;
+      }, { passive: true });
+
+      gsap.ticker.add(() => {
+        for (let i = 0; i < charEntries.length; i++) {
+          const item = charEntries[i];
+          const d = Math.hypot(pointerPageX - item.cx, pointerPageY - item.cy);
+          const f = d >= item.radius ? 0 : 1 - d / item.radius;
+          const target = item.rest + (item.near - item.rest) * f;
+          if (Math.abs(target - item.current) >= 1) {
+            item.current = target;
+            item.quick(target);
+          }
+        }
+      });
+    }
+
+    function initHeroCursorCard() {
+      if (!hasFineHover || window.innerWidth < 992) return;
+      const hero = document.getElementById("hero");
+      const card = document.getElementById("heroCursorCard");
+      const media = document.getElementById("heroCursorMedia");
+      if (!hero || !card || !media) return;
+
+      const slots = Array.from(media.querySelectorAll(".photo-slot"));
+      let activeIdx = 0;
+      let travel = 0;
+      let lastX = null;
+      let lastY = null;
+      let idleTimer = null;
+
+      const qX = gsap.quickTo(card, "x", { duration: 1, ease: "power4" });
+      const qY = gsap.quickTo(card, "y", { duration: 1, ease: "power4" });
+      const qRot = gsap.quickTo(card, "rotation", { duration: 1, ease: "power4" });
+      const qMX = gsap.quickTo(media, "xPercent", { duration: 0.6, ease: "power2" });
+      const qMY = gsap.quickTo(media, "yPercent", { duration: 0.7, ease: "power2" });
+
+      hero.addEventListener("mousemove", (e) => {
+        if (e.target.closest("a, button")) {
+          gsap.to(card, { autoAlpha: 0, duration: 0.25, ease: "power2.out" });
+          return;
+        }
+        const rect = hero.getBoundingClientRect();
+        const x = e.clientX - window.innerWidth / 2;
+        const y = e.clientY - window.innerHeight / 2 - rect.top;
+
+        if (lastX === null) {
+          gsap.set(card, { x, y });
+          gsap.to(card, { autoAlpha: 1, duration: 0.3 });
+          lastX = x;
+          lastY = y;
+          return;
+        }
+
+        gsap.to(card, { autoAlpha: 1, duration: 0.25, overwrite: "auto" });
+        const dx = (x - lastX) / 2;
+        const dy = (y - lastY) / 2;
+        qX(x);
+        qY(y);
+        qRot((x - lastX) / 4);
+        qMX(-gsap.utils.clamp(-8, 8, dx));
+        qMY(-gsap.utils.clamp(-8, 8, dy));
+
+        travel += Math.abs(dx) + Math.abs(dy);
+        if (travel >= 300) {
+          travel = 0;
+          slots[activeIdx].classList.remove("on");
+          activeIdx = (activeIdx + 1) % slots.length;
+          slots[activeIdx].classList.add("on");
+        }
+
+        lastX = x;
+        lastY = y;
+
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          qRot(0);
+          qMX(0);
+          qMY(0);
+        }, 66);
+      });
+
+      hero.addEventListener("mouseleave", () => {
+        lastX = null;
+        lastY = null;
+        qRot(0);
+        qMX(0);
+        qMY(0);
+        gsap.to(card, { autoAlpha: 0, duration: 0.3 });
+      });
+    }
+
+    function initClientMarquee() {
+      const wrap = document.getElementById("clientMarquee");
+      const scrollEl = document.getElementById("marqueeScroll");
+      const col = document.getElementById("marqueeCollection");
+      if (!wrap || !scrollEl || !col || prefersReduced) return;
+
+      // Append 2 clones
+      scrollEl.appendChild(col.cloneNode(true));
+      scrollEl.appendChild(col.cloneNode(true));
+
+      const collections = scrollEl.querySelectorAll(".marquee-collection");
+      const factor = window.innerWidth <= 479 ? 0.25 : window.innerWidth <= 991 ? 0.5 : 1;
+      const duration = Math.max(8, 30 * (col.offsetWidth / window.innerWidth) * factor);
+
+      gsap.set(collections, { xPercent: -100 });
+      const loop = gsap.to(collections, {
+        xPercent: -200,
+        duration,
+        ease: "none",
+        repeat: -1
+      }).totalProgress(0.5);
+
+      ScrollTrigger.create({
+        trigger: wrap,
+        start: "top bottom",
+        end: "bottom top",
+        onUpdate: (self) => {
+          loop.timeScale(self.direction === 1 ? 1 : -1);
+        }
+      });
+
+      gsap.fromTo(scrollEl, { x: "10vw" }, {
+        x: "-10vw",
+        ease: "none",
+        scrollTrigger: {
+          trigger: wrap,
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 0
+        }
+      });
+    }
+
+    function initModulesStack() {
+      if (window.innerWidth < 992) return;
+      const section = document.getElementById("modules");
+      const pin = document.getElementById("modulesPin");
+      const stack = document.getElementById("modulesStack");
+      const badge = document.getElementById("modulesBadge");
+      const slides = Array.from(stack.querySelectorAll(".module-slide"));
+      if (!slides.length) return;
+
+      const count = slides.length;
+      slides.forEach((slide, b) => {
+        gsap.set(slide, { z: -b * 120, y: -b * 40, zIndex: count - b, autoAlpha: 1 });
+      });
+
+      const tl = gsap.timeline({ paused: true });
+      for (let b = 0; b < count - 1; b++) {
+        tl.to(slides[b], { y: "+=" + window.innerHeight * 0.9, duration: 1, ease: "power2.in" }, b);
+        tl.to(slides[b], { autoAlpha: 0, duration: 0.25, ease: "none" }, b + 0.7);
+        for (let j = b + 1; j < count; j++) {
+          const nextIdx = j - b - 1;
+          tl.to(slides[j], { z: -nextIdx * 120, y: -nextIdx * 40, duration: 1, ease: "none" }, b);
+        }
+      }
+      if (badge) {
+        tl.to(badge, { rotation: 180, duration: count - 1, ease: "none" }, 0);
+      }
+
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: () => "+=" + window.innerHeight * 1.2 * (count - 1),
+        pin,
+        pinSpacing: true,
+        scrub: 0.3,
+        refreshPriority: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => tl.progress(self.progress)
+      });
+
+      if (!prefersReduced && hasFineHover) {
+        const qRX = gsap.quickTo(stack, "rotationX", { duration: 0.6, ease: "power3" });
+        const qRY = gsap.quickTo(stack, "rotationY", { duration: 0.6, ease: "power3" });
+        pin.addEventListener("mousemove", (e) => {
+          const r = pin.getBoundingClientRect();
+          qRX(-((e.clientY - r.top) / r.height - 0.5) * 6);
+          qRY(((e.clientX - r.left) / r.width - 0.5) * 10);
+        });
+        pin.addEventListener("mouseleave", () => {
+          qRX(0);
+          qRY(0);
+        });
+      }
+    }
+
+    function initCursorMarquee() {
+      if (!hasFineHover) return;
+      const el = document.getElementById("cursorMarquee");
+      if (!el) return;
+      const spans = el.querySelectorAll(".cursor-marquee-text");
+      const qX = gsap.quickTo(el, "x", { duration: 0.4, ease: "power3" });
+      const qY = gsap.quickTo(el, "y", { duration: 0.4, ease: "power3" });
+      let snapped = false;
+      let activeTarget = null;
+      let pauseTimer = null;
+
+      const checkUnderPointer = (cx, cy) => {
+        const hit = document.elementFromPoint(cx, cy);
+        const match = hit ? hit.closest("[data-cursor-marquee-text]") : null;
+        if (match && match !== activeTarget) {
+          activeTarget = match;
+          const txt = match.getAttribute("data-cursor-marquee-text") || "Launch module →";
+          spans.forEach((s) => {
+            s.textContent = txt;
+            s.style.animationDuration = Math.max(2, txt.length / 5) + "s";
+          });
+          clearTimeout(pauseTimer);
+          el.setAttribute("data-cursor-marquee-running", "true");
+          el.setAttribute("data-cursor-marquee-status", "active");
+        } else if (!match && activeTarget) {
+          activeTarget = null;
+          el.setAttribute("data-cursor-marquee-status", "not-active");
+          pauseTimer = setTimeout(() => {
+            el.setAttribute("data-cursor-marquee-running", "false");
+          }, 400);
+        }
+      };
+
+      window.addEventListener("pointermove", (e) => {
+        if (!snapped) {
+          gsap.set(el, { x: e.clientX, y: e.clientY });
+          snapped = true;
+        } else {
+          qX(e.clientX);
+          qY(e.clientY);
+        }
+        checkUnderPointer(e.clientX, e.clientY);
+      }, { passive: true });
+    }
+
+    function initFloorParallaxAndMomentum() {
+      const section = document.getElementById("floor");
+      if (!section) return;
+
+      // Dark Theme Switch
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top 55%",
+        end: "bottom 45%",
+        refreshPriority: -1,
+        onEnter: () => document.documentElement.setAttribute("data-theme", "dark"),
+        onEnterBack: () => document.documentElement.setAttribute("data-theme", "dark"),
+        onLeave: () => document.documentElement.removeAttribute("data-theme"),
+        onLeaveBack: () => document.documentElement.removeAttribute("data-theme")
+      });
+
+      if (prefersReduced) return;
+
+      // Parallax by breakpoint
+      const mm = gsap.matchMedia();
+      const bindParallax = (k) => {
+        const dist = 320 * k;
+        section.querySelectorAll(".floor-card").forEach((card) => {
+          const speed = parseFloat(card.getAttribute("data-speed") || "1");
+          gsap.fromTo(card, { y: dist * speed }, {
+            y: -dist * speed,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "clamp(top bottom)",
+              end: "clamp(bottom top)",
+              scrub: true,
+              invalidateOnRefresh: true,
+              refreshPriority: -1
+            }
+          });
+        });
+      };
+
+      mm.add("(min-width: 992px)", () => bindParallax(1));
+      mm.add("(min-width: 480px) and (max-width: 991px)", () => bindParallax(0.5));
+      mm.add("(max-width: 479px)", () => bindParallax(0.3));
+
+      // InertiaPlugin Momentum Hover
+      if (hasFineHover && typeof InertiaPlugin !== "undefined") {
+        let px = 0, py = 0, vx = 0, vy = 0;
+        section.addEventListener("pointermove", (e) => {
+          vx = e.clientX - px;
+          vy = e.clientY - py;
+          px = e.clientX;
+          py = e.clientY;
+        }, { passive: true });
+
+        section.querySelectorAll("[data-momentum-hover]").forEach((target) => {
+          target.addEventListener("pointerenter", (e) => {
+            const r = target.getBoundingClientRect();
+            const F = e.clientX - (r.left + r.width / 2);
+            const R = e.clientY - (r.top + r.height / 2);
+            const hyp = Math.hypot(F, R) || 1;
+            const torque = (F * vy - R * vx) / hyp;
+            gsap.to(target, {
+              inertia: {
+                x: { velocity: gsap.utils.clamp(-1080, 1080, vx * 30), end: 0 },
+                y: { velocity: gsap.utils.clamp(-1080, 1080, vy * 30), end: 0 },
+                rotation: { velocity: gsap.utils.clamp(-60, 60, torque * 20), end: 0 },
+                resistance: 200
+              }
+            });
+          });
+        });
+      }
+    }
+
+    function bootLandingPage() {
+      if (typeof gsap === "undefined") {
+        revealFallback();
+        return;
+      }
+
+      try {
+        const plugins = [];
+        if (typeof ScrollTrigger !== "undefined") plugins.push(ScrollTrigger);
+        if (typeof SplitText !== "undefined") plugins.push(SplitText);
+        if (typeof DrawSVGPlugin !== "undefined") plugins.push(DrawSVGPlugin);
+        if (typeof InertiaPlugin !== "undefined") plugins.push(InertiaPlugin);
+        gsap.registerPlugin(...plugins);
+
+        clearTimeout(failsafeTimer);
+        document.documentElement.setAttribute("data-page-ready", "true");
+
+        const initAllSystems = () => {
+          initSmoothScroll();
+          initDrawLines();
+          initHeroCursorCard();
+          initClientMarquee();
+          initModulesStack();
+          initCursorMarquee();
+          initFloorParallaxAndMomentum();
+          initFontWeightHover();
+        };
+
+        if (prefersReduced) {
+          const wipe = document.getElementById("loadWipe");
+          if (wipe) wipe.setAttribute("data-transition-ready", "true");
+          document.querySelectorAll("[data-text-reveal], [data-scroll-reveal]").forEach((el) => {
+            el.style.visibility = "visible";
+          });
+          initAllSystems();
+          return;
+        }
+
+        const wipePath = document.getElementById("wipePath");
+        const wipeOverlay = document.getElementById("loadWipe");
+        const mainEl = document.querySelector("main");
+
+        const tl = gsap.timeline();
+        tl.set(mainEl, { autoAlpha: 0 }, 0);
+        if (wipePath && typeof DrawSVGPlugin !== "undefined") {
+          tl.set(wipePath, { drawSVG: "0% 100%", strokeWidth: "30%" }, 0);
+        }
+
+        tl.addLabel("reveal", 0.4);
+        tl.set(mainEl, { autoAlpha: 1 }, "reveal");
+        tl.call(() => {
+          initTextReveals();
+          initAllSystems();
+        }, null, "reveal");
+
+        if (wipePath && typeof DrawSVGPlugin !== "undefined") {
+          tl.to(wipePath, {
+            drawSVG: "100% 100%",
+            strokeWidth: "5%",
+            duration: 1.25,
+            ease: "power1.inOut",
+            onComplete: () => {
+              if (wipeOverlay) wipeOverlay.setAttribute("data-transition-ready", "true");
+            }
+          }, "reveal");
+        } else {
+          if (wipeOverlay) wipeOverlay.setAttribute("data-transition-ready", "true");
+        }
+      } catch (err) {
+        revealFallback();
+      }
+    }
+
+    // Start when fonts ready or 1.5s max
+    Promise.race([
+      document.fonts ? document.fonts.ready : Promise.resolve(),
+      new Promise((res) => setTimeout(res, 1500))
+    ]).then(bootLandingPage);
+
+
+    /* ========================================================================
+       PART 2: SEHAT STOCK INTERACTIVE SAAS (CASHIER POS + ADMIN DASHBOARD)
+       ======================================================================== */
+    const STORAGE_KEY = "sehat_stock_state_v1";
+
+    const DEFAULT_DATA = {
+      branch: "Lahore Main",
+      medicines: [
+        { id: "M01", barcode: "8961001", name: "Augmentin 625mg", salt: "Co-Amoxiclav", category: "Antibiotic", batch: "AUG-26A", expiry: "2027-04-15", buy: 295, price: 360, stock: 84 },
+        { id: "M02", barcode: "8961002", name: "Panadol Extra", salt: "Paracetamol + Caffeine", category: "Pain Relief", batch: "PAN-26C", expiry: "2027-09-01", buy: 38, price: 52, stock: 210 },
+        { id: "M03", barcode: "8961003", name: "Risek 40mg", salt: "Omeprazole", category: "Gastro", batch: "RIS-25K", expiry: "2026-12-24", buy: 240, price: 310, stock: 18 },
+        { id: "M04", barcode: "8961004", name: "Glucophage 500mg", salt: "Metformin HCl", category: "Diabetes", batch: "GLU-26B", expiry: "2027-06-30", buy: 110, price: 148, stock: 120 },
+        { id: "M05", barcode: "8961005", name: "Lipitor 20mg", salt: "Atorvastatin", category: "Cardiac", batch: "LIP-26E", expiry: "2027-02-18", buy: 420, price: 540, stock: 14 },
+        { id: "M06", barcode: "8961006", name: "Brufen Syrup 120ml", salt: "Ibuprofen", category: "Syrup", batch: "BRU-25Z", expiry: "2026-12-19", buy: 115, price: 155, stock: 34 },
+        { id: "M07", barcode: "8961007", name: "Flagyl 400mg", salt: "Metronidazole", category: "Antibiotic", batch: "FLA-26D", expiry: "2027-08-10", buy: 45, price: 65, stock: 165 },
+        { id: "M08", barcode: "8961008", name: "Concor 5mg", salt: "Bisoprolol", category: "Cardiac", batch: "CON-26G", expiry: "2027-05-22", buy: 185, price: 245, stock: 9 },
+        { id: "M09", barcode: "8961009", name: "Azomax 500mg", salt: "Azithromycin", category: "Antibiotic", batch: "AZO-26H", expiry: "2027-03-14", buy: 310, price: 395, stock: 42 },
+        { id: "M10", barcode: "8961010", name: "Calpol Syrup 60ml", salt: "Paracetamol", category: "Syrup", batch: "CAL-26M", expiry: "2027-11-05", buy: 98, price: 135, stock: 68 }
+      ],
+      suppliers: [
+        { id: "S1", name: "Getz Pharma", city: "Karachi / Lahore Hub", poId: "PO-8841", itemId: "M03", itemName: "Risek 40mg", qty: 60, amount: 14400, status: "Pending" },
+        { id: "S2", name: "GSK Pakistan", city: "Lahore Distribution", poId: "PO-8842", itemId: "M01", itemName: "Augmentin 625mg", qty: 50, amount: 14750, status: "Pending" },
+        { id: "S3", name: "Sami Pharma", city: "Multan Road Depot", poId: "PO-8843", itemId: "M08", itemName: "Concor 5mg", qty: 40, amount: 7400, status: "Pending" },
+        { id: "S4", name: "Searle Pakistan", city: "Gulberg Supply Center", poId: "PO-8844", itemId: "M05", itemName: "Lipitor 20mg", qty: 30, amount: 12600, status: "Received" }
+      ],
+      staff: [
+        { id: "ST1", name: "Dr. Ayesha Tariq", role: "Pharmacist", branch: "Lahore Main", active: true },
+        { id: "ST2", name: "Bilal Ahmed", role: "Cashier", branch: "Lahore Main", active: true },
+        { id: "ST3", name: "Usman Raza", role: "Admin", branch: "Gulberg III", active: true },
+        { id: "ST4", name: "Hina Nawaz", role: "Cashier", branch: "DHA Phase 5", active: false }
+      ],
+      invoices: [
+        {
+          id: "INV-1042",
+          date: "2026-12-02 18:15",
+          branch: "Lahore Main",
+          patient: "Tariq Mahmood",
+          phone: "0300-4412981",
+          rx: true,
+          payment: "Cash",
+          subtotal: 720,
+          discount: 0,
+          tax: 0,
+          total: 720,
+          items: [{ name: "Augmentin 625mg", qty: 2, price: 360 }]
+        },
+        {
+          id: "INV-1041",
+          date: "2026-12-02 16:40",
+          branch: "Gulberg III",
+          patient: "Sana Khalid",
+          phone: "0321-8891022",
+          rx: false,
+          payment: "JazzCash",
+          subtotal: 465,
+          discount: 23,
+          tax: 0,
+          total: 442,
+          items: [{ name: "Risek 40mg", qty: 1, price: 310 }, { name: "Brufen Syrup 120ml", qty: 1, price: 155 }]
+        }
+      ]
+    };
+
+    let appState = loadState();
+    let cart = [];
+    let selectedCategory = "All";
+    let paymentMethod = "Cash";
+    let currentAdminTab = "overview";
+    let invFilter = "All";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("saasToast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function openWorkspace(mode = "pos", adminTab = "overview") {
+      const ws = document.getElementById("app-workspace");
+      ws.classList.add("open");
+      if (lenisInstance) lenisInstance.stop();
+      document.body.style.overflow = "hidden";
+      document.getElementById("branchSelect").value = appState.branch;
+      switchWorkspaceMode(mode);
+      if (mode === "admin") switchAdminTab(adminTab);
+    }
+
+    function closeWorkspace() {
+      const ws = document.getElementById("app-workspace");
+      ws.classList.remove("open");
+      document.body.style.overflow = "";
+      if (lenisInstance) lenisInstance.start();
+    }
+
+    function switchWorkspaceMode(mode) {
+      const posView = document.getElementById("posView");
+      const adminView = document.getElementById("adminView");
+      const bPos = document.getElementById("btnModePos");
+      const bAdm = document.getElementById("btnModeAdmin");
+
+      if (mode === "pos") {
+        posView.style.display = "grid";
+        adminView.style.display = "none";
+        bPos.classList.add("active");
+        bAdm.classList.remove("active");
+        renderPosCategories();
+        renderPosGrid();
+        renderCart();
+      } else {
+        posView.style.display = "none";
+        adminView.style.display = "grid";
+        bAdm.classList.add("active");
+        bPos.classList.remove("active");
+        renderAdminTab();
+      }
+    }
+
+    function changeBranch(val) {
+      appState.branch = val;
+      saveState();
+      showToast("Switched branch to " + val);
+      renderAdminTab();
+    }
+
+    function resetDemoData() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      cart = [];
+      saveState();
+      document.getElementById("branchSelect").value = appState.branch;
+      renderPosCategories();
+      renderPosGrid();
+      renderCart();
+      renderAdminTab();
+      showToast("Demo data restored.");
+    }
+
+    function daysUntilExpiry(dateStr) {
+      const today = new Date("2026-12-02");
+      const exp = new Date(dateStr);
+      return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function expiryBadge(dateStr) {
+      const days = daysUntilExpiry(dateStr);
+      if (days <= 30) return `<span class="badge badge-tomato">Exp ${days}d</span>`;
+      if (days <= 120) return `<span class="badge badge-butter">Exp ${dateStr.slice(0, 7)}</span>`;
+      return `<span class="badge badge-sage">OK ${dateStr.slice(0, 7)}</span>`;
+    }
+
+    /* --- POS FUNCTIONS --- */
+    function renderPosCategories() {
+      const cats = ["All", ...new Set(appState.medicines.map((m) => m.category))];
+      const el = document.getElementById("posCatPills");
+      el.innerHTML = cats.map((c) => `
+        <button type="button" class="cat-pill ${selectedCategory === c ? "active" : ""}" onclick="selectCategory('${c}')">${c}</button>
+      `).join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderPosCategories();
+      renderPosGrid();
+    }
+
+    function renderPosGrid() {
+      const q = (document.getElementById("posSearch").value || "").toLowerCase().trim();
+      const filtered = appState.medicines.filter((m) => {
+        const matchCat = selectedCategory === "All" || m.category === selectedCategory;
+        const matchQ = !q || m.name.toLowerCase().includes(q) || m.salt.toLowerCase().includes(q) || m.barcode.includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById("posGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; padding:30px; text-align:center; opacity:0.6;">No medicines match your search.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((m) => `
+        <div class="med-card ${m.stock <= 0 ? "out-of-stock" : ""}" onclick="addToCart('${m.id}')">
+          <div>
+            <div class="med-top">
+              <div>
+                <div class="med-name">${m.name}</div>
+                <div class="med-salt">${m.salt}</div>
+              </div>
+              ${expiryBadge(m.expiry)}
+            </div>
+          </div>
+          <div>
+            <div class="med-meta">
+              <span>Batch: ${m.batch}</span>
+              <span>#${m.barcode}</span>
+            </div>
+            <div class="med-bottom" style="margin-top:8px;">
+              <span class="med-price">PKR ${m.price}</span>
+              <span class="med-stock" style="color:${m.stock < 20 ? "var(--tomato)" : "inherit"};">${m.stock} in stock</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(medId) {
+      const med = appState.medicines.find((m) => m.id === medId);
+      if (!med || med.stock <= 0) {
+        showToast("Item out of stock.");
+        return;
+      }
+      const existing = cart.find((c) => c.id === medId);
+      if (existing) {
+        if (existing.qty >= med.stock) {
+          showToast("Reached available stock limit.");
+          return;
+        }
+        existing.qty++;
+      } else {
+        cart.push({ id: med.id, name: med.name, price: med.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function updateCartQty(medId, delta) {
+      const item = cart.find((c) => c.id === medId);
+      const med = appState.medicines.find((m) => m.id === medId);
+      if (!item) return;
+      const next = item.qty + delta;
+      if (next <= 0) {
+        cart = cart.filter((c) => c.id !== medId);
+      } else if (med && next <= med.stock) {
+        item.qty = next;
+      } else {
+        showToast("Cannot exceed available stock.");
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function setPaymentMethod(method) {
+      paymentMethod = method;
+      document.querySelectorAll(".pay-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-pay") === method);
+      });
+    }
+
+    function renderCart() {
+      const box = document.getElementById("cartItems");
+      if (!cart.length) {
+        box.innerHTML = `<div class="cart-empty">Click any medicine card to add it to the bill.</div>`;
+      } else {
+        box.innerHTML = cart.map((c) => `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <div class="cart-item-name">${c.name}</div>
+              <div class="cart-item-sub">PKR ${c.price} × ${c.qty} = PKR ${c.price * c.qty}</div>
+            </div>
+            <div class="qty-ctrl">
+              <button type="button" class="qty-btn" onclick="updateCartQty('${c.id}', -1)">-</button>
+              <span style="font-weight:700; min-width:18px; text-align:center;">${c.qty}</span>
+              <button type="button" class="qty-btn" onclick="updateCartQty('${c.id}', 1)">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const discPct = Math.min(50, Math.max(0, parseFloat(document.getElementById("discountInput").value || "0")));
+      const discount = Math.round(subtotal * (discPct / 100));
+      const total = subtotal - discount;
+      const tendered = parseFloat(document.getElementById("tenderedInput").value || "0");
+      const change = tendered > 0 ? Math.max(0, tendered - total) : 0;
+
+      document.getElementById("cartTotals").innerHTML = `
+        <div class="totals-row"><span>Subtotal</span><span>PKR ${subtotal}</span></div>
+        <div class="totals-row"><span>Discount (${discPct}%)</span><span>- PKR ${discount}</span></div>
+        <div class="totals-row grand"><span>Net Total</span><span>PKR ${total}</span></div>
+        ${tendered > 0 ? `<div class="totals-row" style="font-weight:700; color:#2f855a;"><span>Change Due</span><span>PKR ${change}</span></div>` : ""}
+      `;
+    }
+
+    function completeSale() {
+      if (!cart.length) {
+        showToast("Add at least one medicine before checkout.");
+        return;
+      }
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const discPct = Math.min(50, Math.max(0, parseFloat(document.getElementById("discountInput").value || "0")));
+      const discount = Math.round(subtotal * (discPct / 100));
+      const total = subtotal - discount;
+
+      // Deduct stock
+      cart.forEach((c) => {
+        const med = appState.medicines.find((m) => m.id === c.id);
+        if (med) med.stock = Math.max(0, med.stock - c.qty);
+      });
+
+      const inv = {
+        id: "INV-" + (1043 + appState.invoices.length),
+        date: new Date().toISOString().slice(0, 16).replace("T", " "),
+        branch: appState.branch,
+        patient: document.getElementById("patientName").value.trim() || "Walk-in Patient",
+        phone: document.getElementById("patientPhone").value.trim() || "N/A",
+        rx: document.getElementById("rxToggle").checked,
+        payment: paymentMethod,
+        subtotal,
+        discount,
+        tax: 0,
+        total,
+        items: cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price }))
+      };
+
+      appState.invoices.unshift(inv);
+      saveState();
+
+      cart = [];
+      document.getElementById("patientName").value = "";
+      document.getElementById("patientPhone").value = "";
+      document.getElementById("rxToggle").checked = false;
+      document.getElementById("tenderedInput").value = "";
+
+      renderPosGrid();
+      renderCart();
+      openReceiptModal(inv);
+      showToast("Sale completed: " + inv.id);
+    }
+
+    function openReceiptModal(inv) {
+      const paper = document.getElementById("receiptPaper");
+      paper.innerHTML = `
+        <div style="text-align:center; font-weight:bold; font-size:15px;">SEHAT STOCK PHARMACY</div>
+        <div style="text-align:center;">Branch: ${inv.branch}</div>
+        <div style="text-align:center; margin-bottom:8px;">${inv.date} | ${inv.id}</div>
+        <div>Patient: ${inv.patient} (${inv.phone})</div>
+        <div>Payment: ${inv.payment} | Rx: ${inv.rx ? "Verified" : "OTC"}</div>
+        <hr style="border:none; border-top:1px dashed #141110; margin:8px 0;" />
+        ${inv.items.map((it) => `
+          <div style="display:flex; justify-content:space-between;">
+            <span>${it.name} x${it.qty}</span>
+            <span>PKR ${it.price * it.qty}</span>
+          </div>
+        `).join("")}
+        <hr style="border:none; border-top:1px dashed #141110; margin:8px 0;" />
+        <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span>PKR ${inv.subtotal}</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Discount</span><span>- PKR ${inv.discount}</span></div>
+        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:14px; margin-top:4px;">
+          <span>TOTAL PAID</span><span>PKR ${inv.total}</span>
+        </div>
+        <div style="text-align:center; margin-top:10px;">Thank you for choosing Sehat Stock.</div>
+      `;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    /* --- ADMIN SAAS FUNCTIONS --- */
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      document.querySelectorAll(".admin-nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+      });
+      renderAdminTab();
+    }
+
+    function renderAdminTab() {
+      const container = document.getElementById("adminContent");
+      if (!container) return;
+
+      const totalSales = appState.invoices.reduce((s, i) => s + i.total, 0);
+      const lowStock = appState.medicines.filter((m) => m.stock < 20).length;
+      const expSoon = appState.medicines.filter((m) => daysUntilExpiry(m.expiry) <= 30).length;
+
+      if (currentAdminTab === "overview") {
+        const bars = [
+          { day: "Thu", val: 42 },
+          { day: "Fri", val: 68 },
+          { day: "Sat", val: 84 },
+          { day: "Sun", val: 58 },
+          { day: "Mon", val: 76 },
+          { day: "Tue", val: 64 },
+          { day: "Today", val: Math.min(100, Math.max(30, Math.round(totalSales / 40))) }
+        ];
+        container.innerHTML = `
+          <div class="admin-header-row">
+            <h2 class="admin-title">Overview · ${appState.branch}</h2>
+            <button type="button" class="saas-btn saas-btn-tomato" onclick="switchWorkspaceMode('pos')">+ New POS Sale</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card k-butter"><span class="kpi-label">Today's Sales</span><span class="kpi-val">PKR ${totalSales.toLocaleString()}</span></div>
+            <div class="kpi-card k-sky"><span class="kpi-label">Total Invoices</span><span class="kpi-val">${appState.invoices.length}</span></div>
+            <div class="kpi-card k-pink"><span class="kpi-label">Low Stock Alerts</span><span class="kpi-val">${lowStock}</span></div>
+            <div class="kpi-card k-sage"><span class="kpi-label">Expiring ≤ 30d</span><span class="kpi-val">${expSoon}</span></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-title">7-Day Revenue Pulse (PKR)</div>
+            <div class="bar-chart">
+              ${bars.map((b) => `
+                <div class="bar-col">
+                  <div class="bar-fill" style="height:${b.val}%;"></div>
+                  <span class="bar-label">${b.day}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-title">Recent Invoices</div>
+            <table class="data-table">
+              <thead><tr><th>Invoice</th><th>Branch</th><th>Patient</th><th>Payment</th><th>Total</th></tr></thead>
+              <tbody>
+                ${appState.invoices.slice(0, 5).map((inv) => `
+                  <tr>
+                    <td><strong>${inv.id}</strong></td>
+                    <td>${inv.branch}</td>
+                    <td>${inv.patient}</td>
+                    <td><span class="badge badge-sky">${inv.payment}</span></td>
+                    <td><strong>PKR ${inv.total}</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (currentAdminTab === "inventory") {
+        const list = appState.medicines.filter((m) => {
+          if (invFilter === "Low Stock") return m.stock < 20;
+          if (invFilter === "Expiring Soon") return daysUntilExpiry(m.expiry) <= 30;
+          return true;
+        });
+
+        container.innerHTML = `
+          <div class="admin-header-row">
+            <h2 class="admin-title">Inventory &amp; Batches</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="cat-pill ${invFilter === "All" ? "active" : ""}" onclick="invFilter='All'; renderAdminTab();">All</button>
+              <button type="button" class="cat-pill ${invFilter === "Low Stock" ? "active" : ""}" onclick="invFilter='Low Stock'; renderAdminTab();">Low Stock</button>
+              <button type="button" class="cat-pill ${invFilter === "Expiring Soon" ? "active" : ""}" onclick="invFilter='Expiring Soon'; renderAdminTab();">Expiring Soon</button>
+              <button type="button" class="saas-btn saas-btn-tomato" onclick="document.getElementById('addMedModal').classList.add('open')">+ Add Medicine</button>
+            </div>
+          </div>
+          <div class="panel-card">
+            <table class="data-table">
+              <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${list.map((m) => `
+                  <tr>
+                    <td><strong>${m.name}</strong><div style="font-size:11px; opacity:0.65;">${m.salt}</div></td>
+                    <td>${m.batch}</td>
+                    <td>${expiryBadge(m.expiry)}</td>
+                    <td>PKR ${m.price}</td>
+                    <td><strong>${m.stock}</strong></td>
+                    <td style="display:flex; gap:6px;">
+                      <button type="button" class="saas-btn saas-btn-sage" style="height:28px; padding:0 10px;" onclick="restockMed('${m.id}')">+25 Restock</button>
+                      <button type="button" class="saas-btn saas-btn-outline" style="height:28px; padding:0 10px;" onclick="deleteMed('${m.id}')">Delete</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (currentAdminTab === "suppliers") {
+        container.innerHTML = `
+          <div class="admin-header-row">
+            <h2 class="admin-title">Suppliers &amp; Purchase Orders</h2>
+          </div>
+          <div class="card-grid-2">
+            ${appState.suppliers.map((s) => `
+              <div class="panel-card" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong>${s.name}</strong>
+                  <span class="badge ${s.status === "Received" ? "badge-sage" : "badge-butter"}">${s.status}</span>
+                </div>
+                <div style="font-size:12px; opacity:0.7;">${s.city} · ${s.poId}</div>
+                <div style="font-size:13px;">Order: <strong>${s.qty} × ${s.itemName}</strong> (PKR ${s.amount.toLocaleString()})</div>
+                ${s.status === "Pending" ? `<button type="button" class="saas-btn saas-btn-tomato" onclick="receivePO('${s.id}')">Mark Received (+${s.qty} Stock)</button>` : `<span style="font-size:12px; font-weight:700; color:#2f855a;">Stock credited to inventory</span>`}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (currentAdminTab === "branches") {
+        const branches = [
+          { name: "Lahore Main", sales: 48200 + totalSales, staff: 6, status: "Online" },
+          { name: "Gulberg III", sales: 36400, staff: 4, status: "Online" },
+          { name: "DHA Phase 5", sales: 52900, staff: 5, status: "Online" }
+        ];
+        container.innerHTML = `
+          <div class="admin-header-row">
+            <h2 class="admin-title">Branches &amp; Staff</h2>
+          </div>
+          <div class="kpi-grid">
+            ${branches.map((b) => `
+              <div class="panel-card">
+                <div style="display:flex; justify-content:space-between;">
+                  <strong>${b.name}</strong>
+                  <span class="badge badge-sage">${b.status}</span>
+                </div>
+                <div class="kpi-val" style="margin:8px 0; color:var(--tomato);">PKR ${b.sales.toLocaleString()}</div>
+                <div style="font-size:12px; opacity:0.7;">${b.staff} Staff Members Assigned</div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="panel-card">
+            <div class="panel-title">Staff Directory</div>
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${appState.staff.map((st) => `
+                  <tr>
+                    <td><strong>${st.name}</strong></td>
+                    <td><span class="badge badge-sky">${st.role}</span></td>
+                    <td>${st.branch}</td>
+                    <td><span class="badge ${st.active ? "badge-sage" : "badge-pink"}">${st.active ? "Active" : "Inactive"}</span></td>
+                    <td><button type="button" class="saas-btn saas-btn-outline" style="height:28px; padding:0 10px;" onclick="toggleStaff('${st.id}')">Toggle</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (currentAdminTab === "sales") {
+        container.innerHTML = `
+          <div class="admin-header-row">
+            <h2 class="admin-title">Sales &amp; Rx Ledger</h2>
+          </div>
+          <div class="panel-card">
+            <table class="data-table">
+              <thead><tr><th>Invoice</th><th>Date</th><th>Patient</th><th>Rx</th><th>Payment</th><th>Total</th><th>Receipt</th></tr></thead>
+              <tbody>
+                ${appState.invoices.map((inv, idx) => `
+                  <tr>
+                    <td><strong>${inv.id}</strong></td>
+                    <td>${inv.date}</td>
+                    <td>${inv.patient}</td>
+                    <td><span class="badge ${inv.rx ? "badge-tomato" : "badge-butter"}">${inv.rx ? "Rx" : "OTC"}</span></td>
+                    <td>${inv.payment}</td>
+                    <td><strong>PKR ${inv.total}</strong></td>
+                    <td><button type="button" class="saas-btn saas-btn-outline" style="height:28px; padding:0 10px;" onclick="openReceiptByIndex(${idx})">View Receipt</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    function restockMed(id) {
+      const m = appState.medicines.find((x) => x.id === id);
+      if (!m) return;
+      m.stock += 25;
+      saveState();
+      renderAdminTab();
+      showToast("Added +25 units to " + m.name);
+    }
+
+    function deleteMed(id) {
+      appState.medicines = appState.medicines.filter((x) => x.id !== id);
+      saveState();
+      renderAdminTab();
+      showToast("Medicine removed from inventory.");
+    }
+
+    function handleAddMedicine(e) {
+      e.preventDefault();
+      const newMed = {
+        id: "M" + Date.now(),
+        barcode: String(8961000 + appState.medicines.length + 1),
+        name: document.getElementById("fName").value.trim(),
+        salt: document.getElementById("fSalt").value.trim(),
+        category: document.getElementById("fCat").value,
+        batch: document.getElementById("fBatch").value.trim(),
+        expiry: document.getElementById("fExpiry").value,
+        buy: parseFloat(document.getElementById("fBuy").value),
+        price: parseFloat(document.getElementById("fSell").value),
+        stock: parseInt(document.getElementById("fStock").value, 10)
+      };
+      appState.medicines.unshift(newMed);
+      saveState();
+      e.target.reset();
+      closeModal("addMedModal");
+      renderAdminTab();
+      showToast("Added " + newMed.name + " to stock.");
+    }
+
+    function receivePO(supId) {
+      const s = appState.suppliers.find((x) => x.id === supId);
+      if (!s || s.status === "Received") return;
+      s.status = "Received";
+      const med = appState.medicines.find((m) => m.id === s.itemId);
+      if (med) med.stock += s.qty;
+      saveState();
+      renderAdminTab();
+      showToast("Received " + s.poId + " and updated stock.");
+    }
+
+    function toggleStaff(id) {
+      const st = appState.staff.find((x) => x.id === id);
+      if (!st) return;
+      st.active = !st.active;
+      saveState();
+      renderAdminTab();
+    }
+
+    function openReceiptByIndex(idx) {
+      const inv = appState.invoices[idx];
+      if (inv) openReceiptModal(inv);
+    }
+  </script>
+</body>
+</html>
