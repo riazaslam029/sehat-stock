@@ -35,6 +35,21 @@ export const PosTerminalPage: React.FC = () => {
   const [ownerPassword, setOwnerPassword] = useState("");
   const [receiptData, setReceiptData] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [heldModalOpen, setHeldModalOpen] = useState(false);
+  const [heldCarts, setHeldCarts] = useState<Array<{ id: string; time: string; patientName: string; items: PosCartLine[] }>>(() => {
+    try {
+      const saved = localStorage.getItem("sehatstock_held_carts");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("sehatstock_held_carts", JSON.stringify(heldCarts));
+    } catch {}
+  }, [heldCarts]);
 
   const loadCatalog = async () => {
     try {
@@ -154,10 +169,31 @@ export const PosTerminalPage: React.FC = () => {
           <input
             type="text"
             className="pos-search-input"
-            placeholder="Scan barcode (e.g. 8964000120012) or search medicine name, generic salt..."
+            placeholder="Scan barcode + Enter (e.g. 8964000120012) or search medicine name, generic salt..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && search.trim()) {
+                const q = search.trim().toLowerCase();
+                const exact = catalog.find(
+                  (m) => (m.barcode && m.barcode.toLowerCase() === q) || (m.sku && m.sku.toLowerCase() === q)
+                );
+                if (exact) {
+                  addToCart(exact);
+                  setSearch("");
+                  showToast(`Barcode matched: ${exact.brandName}`, "success");
+                }
+              }
+            }}
           />
+          <button
+            type="button"
+            className="saas-btn saas-btn-outline"
+            style={{ height: 44 }}
+            onClick={() => setHeldModalOpen(true)}
+          >
+            Held Bills ({heldCarts.length})
+          </button>
         </div>
 
         <div className="pos-cat-pills">
@@ -287,6 +323,23 @@ export const PosTerminalPage: React.FC = () => {
           <div className="calc-grid">
             <div className="form-field">
               <label>Discount % (Staff max {tenant?.settings?.staffMaxDiscountPercent ?? 3}%)</label>
+              <div className="flex gap-1 mb-1">
+                {[0, 2, 3, 5].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => setDiscountPercent(pct)}
+                    className="px-2 py-0.5 rounded text-[11px] font-bold border"
+                    style={{
+                      backgroundColor: discountPercent === pct ? "var(--accent)" : "var(--surface-2)",
+                      color: discountPercent === pct ? "#fff" : "var(--muted)",
+                      borderColor: discountPercent === pct ? "var(--accent)" : "var(--line-strong)",
+                    }}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
               <input
                 type="number"
                 className="mini-input"
@@ -321,17 +374,103 @@ export const PosTerminalPage: React.FC = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={submitting || !cart.length}
-            className="saas-btn saas-btn-tomato"
-            style={{ height: 44, fontSize: 13 }}
-            onClick={() => submitSale()}
-          >
-            {submitting ? "Processing..." : "Complete Sale & Print Receipt"}
-          </button>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              disabled={!cart.length}
+              className="saas-btn saas-btn-outline"
+              style={{ height: 44, fontSize: 12 }}
+              onClick={() => {
+                if (!cart.length) return;
+                setHeldCarts((prev) => [
+                  {
+                    id: `HOLD-${Date.now()}`,
+                    time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" }),
+                    patientName: patientName || "Walk-in Patient",
+                    items: cart,
+                  },
+                  ...prev,
+                ]);
+                setCart([]);
+                setPatientName("");
+                setPatientPhone("");
+                showToast("Current bill placed on hold.", "success");
+              }}
+            >
+              Hold Bill
+            </button>
+            <button
+              type="button"
+              disabled={submitting || !cart.length}
+              className="saas-btn saas-btn-tomato col-span-2"
+              style={{ height: 44, fontSize: 13 }}
+              onClick={() => submitSale()}
+            >
+              {submitting ? "Processing..." : "Complete Sale & Print Receipt"}
+            </button>
+          </div>
         </div>
       </aside>
+
+      {/* Held Bills Queue Modal */}
+      {heldModalOpen && (
+        <div className="saas-modal-backdrop open" onClick={() => setHeldModalOpen(false)}>
+          <div className="saas-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-3">
+              <h3 className="panel-title m-0">Held Bills Queue</h3>
+              <button type="button" className="saas-btn saas-btn-outline" style={{ height: 30 }} onClick={() => setHeldModalOpen(false)}>
+                Close
+              </button>
+            </div>
+            {heldCarts.length === 0 ? (
+              <p className="text-xs py-4 text-center" style={{ color: "var(--muted)" }}>
+                No paused bills right now. Use &ldquo;Hold Bill&rdquo; to pause a transaction.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {heldCarts.map((hc) => (
+                  <div
+                    key={hc.id}
+                    className="p-3 rounded-xl border flex justify-between items-center gap-2 text-xs"
+                    style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}
+                  >
+                    <div>
+                      <div className="font-bold">{hc.patientName}</div>
+                      <div style={{ color: "var(--muted)" }}>
+                        {hc.items.length} item(s) · Paused at {hc.time}
+                      </div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        className="saas-btn saas-btn-tomato"
+                        style={{ height: 30, padding: "0 10px" }}
+                        onClick={() => {
+                          setCart(hc.items);
+                          setPatientName(hc.patientName === "Walk-in Patient" ? "" : hc.patientName);
+                          setHeldCarts((prev) => prev.filter((x) => x.id !== hc.id));
+                          setHeldModalOpen(false);
+                          showToast("Resumed held bill.", "success");
+                        }}
+                      >
+                        Resume
+                      </button>
+                      <button
+                        type="button"
+                        className="saas-btn saas-btn-outline"
+                        style={{ height: 30, padding: "0 10px" }}
+                        onClick={() => setHeldCarts((prev) => prev.filter((x) => x.id !== hc.id))}
+                      >
+                        Drop
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Owner Discount Authorization Modal */}
       {ownerModalOpen && (

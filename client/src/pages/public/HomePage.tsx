@@ -1,21 +1,111 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import Lenis from "lenis";
+import {
+  ShieldCheck,
+  ShoppingCart,
+  Clock,
+  Package,
+  BarChart3,
+  Building2,
+  MessageSquare,
+  Bot,
+  FileCheck2,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Sparkles,
+  Store,
+  Lock,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { ThemeToggleButton } from "../../components/PublicLayout";
+import { BrandLogo, ThemeToggleButton } from "../../components/PublicLayout";
 
 const DRAW_LINES = [
   "M5 20.9999C26.7762 16.2245 49.5532 11.5572 71.7979 14.6666C84.9553 16.5057 97.0392 21.8432 109.987 24.3888C116.413 25.6523 123.012 25.5143 129.042 22.6388C135.981 19.3303 142.586 15.1422 150.092 13.3333C156.799 11.7168 161.702 14.6225 167.887 16.8333C181.562 21.7212 194.975 22.6234 209.252 21.3888C224.678 20.0548 239.912 17.991 255.42 18.3055C272.027 18.6422 288.409 18.867 305 17.9999",
   "M4.99805 20.9998C65.6267 17.4649 126.268 13.845 187.208 12.8887C226.483 12.2723 265.751 13.2796 304.998 13.9998",
 ];
 
+const PREVIEW_TABS = [
+  { id: "pos", label: "POS & FEFO" },
+  { id: "expiry", label: "Expiry Shield" },
+  { id: "ai", label: "AI & WhatsApp" },
+] as const;
+
+const PLANS = [
+  {
+    name: "Starter Free",
+    monthly: 0,
+    annual: 0,
+    branches: "1 Branch",
+    users: "3 Staff Accounts",
+    skus: "Up to 1,000 SKUs",
+    features: ["FEFO Counter POS", "80mm Thermal Receipts", "Basic Expiry Alerts"],
+    featured: false,
+  },
+  {
+    name: "Growth",
+    monthly: 7500,
+    annual: 6000,
+    branches: "Up to 2 Branches",
+    users: "10 Staff Accounts",
+    skus: "10,000 SKUs",
+    features: ["Online Customer Storefront", "Pharmacist Rx Queue", "Sales & Return Ledger"],
+    featured: false,
+  },
+  {
+    name: "Pro Multi-Branch",
+    monthly: 15500,
+    annual: 12400,
+    branches: "Up to 5 Branches",
+    users: "25 Staff Accounts",
+    skus: "Unlimited SKUs",
+    features: ["Chatwoot + WAHA WhatsApp", "n8n AI Restock Workflows", "8-Role RBAC Permissions"],
+    featured: true,
+  },
+  {
+    name: "Enterprise",
+    monthly: 29000,
+    annual: 23200,
+    branches: "Unlimited Branches",
+    users: "Unlimited Users",
+    skus: "Dedicated Cluster",
+    features: ["Custom ERP & Webhook Hooks", "Audit Trail Exports", "Priority Clinical SLA"],
+    featured: false,
+  },
+];
+
+const FAQS = [
+  {
+    q: "How does Sehat Stock prevent dispensing expired medicines?",
+    a: "Every SKU tracks batch-level manufacture and expiry dates. At POS checkout, the MongoDB transactional engine automatically deducts from the earliest valid non-expired batch (FEFO) and blocks expired batches.",
+  },
+  {
+    q: "How do Chatwoot, WAHA WhatsApp, and n8n work together?",
+    a: "Customers message your pharmacy on WhatsApp (via WAHA) or use the live web widget (Chatwoot). n8n workflows automate order notifications, 30-day expiry alerts, daily executive summaries, and AI-assisted restock approvals.",
+  },
+  {
+    q: "Can customers order online and upload doctor prescriptions (Rx)?",
+    a: "Yes. Every pharmacy tenant receives a dedicated public storefront URL (/store/:slug) and Customer Portal (/portal) with private server-side Rx upload verification before pharmacist fulfillment.",
+  },
+  {
+    q: "Are tenant pharmacy records strictly isolated in MongoDB?",
+    a: "Yes. Every document is scoped with a verified tenantId on the Express API layer with strict RBAC across all 8 roles (Super Admin down to Customer).",
+  },
+];
+
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const [activeModuleIdx, setActiveModuleIdx] = useState(0);
+  const [previewTab, setPreviewTab] = useState<(typeof PREVIEW_TABS)[number]["id"]>("pos");
+  const [annualBilling, setAnnualBilling] = useState(true);
+  const [openFaq, setOpenFaq] = useState(0);
 
   const launchDestination = (adminTab?: string) => {
     if (user?.actorType === "USER" && user.role !== "PLATFORM_SUPER_ADMIN") {
@@ -32,10 +122,7 @@ export const HomePage: React.FC = () => {
   };
 
   useEffect(() => {
-    const html = document.documentElement;
-    html.setAttribute("data-editorial-root", "true");
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hasFineHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     let lenisInstance: Lenis | null = null;
     const ctx = gsap.context(() => {
@@ -43,13 +130,7 @@ export const HomePage: React.FC = () => {
         gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin);
       } catch {}
 
-      const revealAll = () => {
-        html.setAttribute("data-page-ready", "true");
-        document.getElementById("loadWipe")?.setAttribute("data-transition-ready", "true");
-      };
-      const failsafe = setTimeout(revealAll, 1500);
-
-      // Draw lines on nav hover
+      // DrawSVG Hover Lines inside Floating Pill Nav
       let variantIdx = 0;
       document.querySelectorAll<HTMLElement>("[data-draw-line]").forEach((el) => {
         const box = el.querySelector<HTMLElement>(".draw-line-box");
@@ -64,7 +145,7 @@ export const HomePage: React.FC = () => {
           const path = createSvg();
           if (path) {
             gsap.set(path, { drawSVG: "0%" });
-            gsap.to(path, { drawSVG: "100%", duration: 0.4, ease: "power2.inOut" });
+            gsap.to(path, { drawSVG: "100%", duration: 0.38, ease: "power2.inOut" });
           }
         });
         el.addEventListener("mouseleave", () => {
@@ -72,7 +153,7 @@ export const HomePage: React.FC = () => {
           if (!path) return;
           gsap.to(path, {
             drawSVG: "100% 100%",
-            duration: 0.35,
+            duration: 0.3,
             ease: "power2.inOut",
             onComplete: () => {
               box.innerHTML = "";
@@ -81,67 +162,15 @@ export const HomePage: React.FC = () => {
         });
       });
 
-      // Lenis smooth scroll
+      // Smooth Lenis Scrolling
       if (!prefersReduced) {
-        lenisInstance = new Lenis({ lerp: 0.14, wheelMultiplier: 1.15 });
+        lenisInstance = new Lenis({ lerp: 0.14, wheelMultiplier: 1.1 });
         lenisInstance.on("scroll", ScrollTrigger.update);
         gsap.ticker.add((time) => lenisInstance?.raf(time * 1000));
         gsap.ticker.lagSmoothing(0);
       }
 
-      // Hero Cursor Card
-      if (hasFineHover && window.innerWidth >= 992) {
-        const hero = document.getElementById("hero");
-        const card = document.getElementById("heroCursorCard");
-        const media = document.getElementById("heroCursorMedia");
-        if (hero && card && media) {
-          const slots = Array.from(media.querySelectorAll(".photo-slot"));
-          let activeIdx = 0;
-          let travel = 0;
-          let lastX: number | null = null;
-          let lastY: number | null = null;
-          const qX = gsap.quickTo(card, "x", { duration: 0.85, ease: "power4" });
-          const qY = gsap.quickTo(card, "y", { duration: 0.85, ease: "power4" });
-          const qRot = gsap.quickTo(card, "rotation", { duration: 0.85, ease: "power4" });
-
-          hero.addEventListener("mousemove", (e) => {
-            if ((e.target as HTMLElement)?.closest("a, button")) {
-              gsap.to(card, { autoAlpha: 0, duration: 0.2 });
-              return;
-            }
-            const rect = hero.getBoundingClientRect();
-            const x = e.clientX - window.innerWidth / 2;
-            const y = e.clientY - window.innerHeight / 2 - rect.top;
-            if (lastX === null || lastY === null) {
-              gsap.set(card, { x, y });
-              gsap.to(card, { autoAlpha: 1, duration: 0.25 });
-              lastX = x;
-              lastY = y;
-              return;
-            }
-            gsap.to(card, { autoAlpha: 1, duration: 0.25, overwrite: "auto" });
-            qX(x);
-            qY(y);
-            qRot((x - lastX) / 4);
-            travel += Math.abs((x - lastX) / 2) + Math.abs((y - lastY) / 2);
-            if (travel >= 240) {
-              travel = 0;
-              slots[activeIdx]?.classList.remove("on");
-              activeIdx = (activeIdx + 1) % slots.length;
-              slots[activeIdx]?.classList.add("on");
-            }
-            lastX = x;
-            lastY = y;
-          });
-          hero.addEventListener("mouseleave", () => {
-            lastX = null;
-            lastY = null;
-            gsap.to(card, { autoAlpha: 0, duration: 0.25 });
-          });
-        }
-      }
-
-      // Tilted Marquee Band
+      // Tilted Marquee Loop
       const scrollEl = document.getElementById("marqueeScroll");
       const col = document.getElementById("marqueeCollection");
       if (scrollEl && col && !prefersReduced) {
@@ -153,91 +182,19 @@ export const HomePage: React.FC = () => {
         gsap.set(collections, { xPercent: 0 });
         gsap.to(collections, { xPercent: -100, duration: 22, ease: "none", repeat: -1 });
       }
-
-      // Pinned 3D Module Stack
-      if (window.innerWidth >= 992) {
-        const section = document.getElementById("modules");
-        const pin = document.getElementById("modulesPin");
-        const stack = document.getElementById("modulesStack");
-        const badge = document.getElementById("modulesBadge");
-        if (section && pin && stack) {
-          const slides = Array.from(stack.querySelectorAll(".module-slide"));
-          const count = slides.length;
-          slides.forEach((slide, b) => {
-            gsap.set(slide, { z: -b * 120, y: -b * 36, zIndex: count - b, autoAlpha: 1 });
-          });
-          const tl = gsap.timeline({ paused: true });
-          for (let b = 0; b < count - 1; b++) {
-            tl.to(slides[b], { y: "+=" + window.innerHeight * 0.9, duration: 1, ease: "power2.in" }, b);
-            tl.to(slides[b], { autoAlpha: 0, duration: 0.25, ease: "none" }, b + 0.7);
-            for (let j = b + 1; j < count; j++) {
-              const nextIdx = j - b - 1;
-              tl.to(slides[j], { z: -nextIdx * 120, y: -nextIdx * 36, duration: 1, ease: "none" }, b);
-            }
-          }
-          if (badge) tl.to(badge, { rotation: 180, duration: count - 1, ease: "none" }, 0);
-          ScrollTrigger.create({
-            trigger: section,
-            start: "top top",
-            end: () => "+=" + window.innerHeight * 1.1 * (count - 1),
-            pin,
-            pinSpacing: true,
-            scrub: 0.3,
-            onUpdate: (self) => tl.progress(self.progress),
-          });
-        }
-      }
-
-      // Floor Parallax Cards
-      const floorSection = document.getElementById("floor");
-      if (floorSection && !prefersReduced) {
-        floorSection.querySelectorAll<HTMLElement>(".floor-card").forEach((card) => {
-          const speed = parseFloat(card.getAttribute("data-speed") || "1");
-          gsap.fromTo(
-            card,
-            { y: 240 * speed },
-            {
-              y: -240 * speed,
-              ease: "none",
-              scrollTrigger: {
-                trigger: floorSection,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-              },
-            }
-          );
-        });
-      }
-
-      clearTimeout(failsafe);
-      revealAll();
     }, rootRef);
 
     return () => {
       ctx.revert();
       lenisInstance?.destroy();
-      html.removeAttribute("data-editorial-root");
-      html.removeAttribute("data-page-ready");
     };
   }, []);
 
   return (
-    <div ref={rootRef}>
-      <div className="load-wipe" id="loadWipe" aria-hidden="true">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-          <path
-            id="wipePath"
-            d="M43 259C296 11.5688 994 -3 922.994 498.259C851.988 999.517 281.229 1004.28 123 767C-35.2287 529.721 179 259 472 259C765 259 792 498.259 659 654C526 809.741 319 755 285 669.001C251 583.001 299 452 496 452C693 452 876.073 639.171 935 937.001"
-          />
-        </svg>
-      </div>
-
-      {/* FLOATING GRAPH-NOTEBOOK NAVIGATION */}
+    <div ref={rootRef} className="min-h-screen flex flex-col" style={{ color: "var(--ink)" }}>
+      {/* EXAM-INSPIRED FLOATING PILL NAVBAR IN UNIQUE INDIGO THEME */}
       <nav className="site-nav" aria-label="Primary Navigation">
-        <Link to="/" className="nav-logo">
-          Sehat Stock
-        </Link>
+        <BrandLogo />
 
         <div className="nav-center-pill">
           <Link to="/features" className="nav-link" data-draw-line>
@@ -262,9 +219,13 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <div className="flex items-center gap-2">
           <ThemeToggleButton />
-          <Link to="/customer/login" className="nav-launch-btn" style={{ backgroundColor: "var(--hl)", color: "var(--hl-ink)" }}>
+          <Link
+            to="/customer/login"
+            className="hidden sm:inline-flex nav-launch-btn"
+            style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+          >
             <span>Customer Portal</span>
           </Link>
           <button type="button" className="nav-launch-btn" onClick={() => launchDestination("pos")}>
@@ -274,45 +235,15 @@ export const HomePage: React.FC = () => {
         </div>
       </nav>
 
-      <main id="top">
-        {/* SECTION 1: GRAPH-NOTEBOOK HERO (100vh) */}
+      <main className="flex-1">
+        {/* SECTION 1: EXAM-UI INSPIRED CLINICAL HERO WITH GRID PAPER, MARGIN RULE & MARQUEE */}
         <section className="hero" id="hero">
           <div className="hero-margin-rule" aria-hidden="true" />
-
-          <div className="hero-cursor-card" id="heroCursorCard" aria-hidden="true">
-            <div className="hero-cursor-media" id="heroCursorMedia">
-              <div className="photo-slot on">
-                <svg className="slot-art" viewBox="0 0 300 300">
-                  <rect width="300" height="300" fill="#172a46" />
-                  <rect x="28" y="34" width="244" height="176" rx="12" fill="#ffffff" />
-                  <rect x="48" y="58" width="110" height="18" rx="4" fill="#f7e64a" />
-                  <rect x="48" y="92" width="196" height="12" rx="4" fill="#172a46" />
-                  <rect x="48" y="116" width="146" height="12" rx="4" fill="#e04f5f" />
-                  <rect x="48" y="140" width="170" height="12" rx="4" fill="#1d7a46" />
-                </svg>
-              </div>
-              <div className="photo-slot">
-                <svg className="slot-art" viewBox="0 0 300 300">
-                  <rect width="300" height="300" fill="#f7e64a" />
-                  <rect x="45" y="45" width="210" height="210" rx="18" fill="#ffffff" stroke="#172a46" strokeWidth="6" />
-                  <text x="78" y="145" fontFamily="JetBrains Mono" fontWeight="700" fontSize="54" fill="#172a46">FEFO</text>
-                  <line x1="72" y1="175" x2="225" y2="175" stroke="#e04f5f" strokeWidth="8" strokeLinecap="round" />
-                </svg>
-              </div>
-              <div className="photo-slot">
-                <svg className="slot-art" viewBox="0 0 300 300">
-                  <rect width="300" height="300" fill="#e5effa" />
-                  <circle cx="150" cy="150" r="92" fill="#ffffff" stroke="#172a46" strokeWidth="6" />
-                  <text x="104" y="170" fontFamily="Familjen Grotesk" fontWeight="700" fontSize="72" fill="#e04f5f">Rx</text>
-                </svg>
-              </div>
-            </div>
-          </div>
 
           <div className="hero-content">
             <div className="hero-eyebrow">
               <span className="nav-dot" />
-              <span>FIG. 00 // CLINICAL LEDGER &amp; PHARMACY SAAS</span>
+              <span>MULTI-TENANT PHARMACY POS · FEFO &amp; AI AUTOMATION</span>
             </div>
 
             <h1 className="h-hero">
@@ -321,11 +252,11 @@ export const HomePage: React.FC = () => {
               <span className="hl-swipe">never</span> <span className="scribble">stops</span>
             </h1>
 
-            <p className="editorial-p" style={{ maxWidth: "40rem", textAlign: "center" }}>
-              Graph-paper precision for Pakistani pharmacies: atomic FEFO counter billing, customer Rx verification, Chatwoot + WAHA WhatsApp support, and n8n AI restocking.
+            <p className="editorial-p" style={{ maxWidth: "42rem" }}>
+              Atomic FEFO counter billing, pharmacist Rx verification, online customer storefronts, Chatwoot + WAHA WhatsApp messaging, and n8n AI restocking in one unified MongoDB platform.
             </p>
 
-            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "center" }}>
+            <div className="flex flex-wrap gap-3.5 justify-center">
               <button type="button" className="hero-cta-primary" onClick={() => launchDestination("pos")}>
                 Open POS Terminal →
               </button>
@@ -352,208 +283,654 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* SECTION 2: PINNED 3D GRAPH-NOTEBOOK STACK */}
+        {/* SECTION 2: INTERACTIVE CORE MODULES WORKBENCH (NO 3D WIREFRAME STACK OR STICKER BADGE) */}
         <section className="modules-section" id="modules">
-          <div className="modules-pin" id="modulesPin">
-            <div className="modules-left margin-line" style={{ paddingLeft: "2.2rem" }}>
-              <p className="eyebrow-s">PLATE 01–05 // PHARMACY WORKBENCH</p>
-              <h2 className="h-section">
-                Core <span className="hl">modules</span>
-              </h2>
-              <p className="editorial-p">
-                Every shift operation bound inside crisp tenant-isolated ledgers—click any card to open its live workspace.
-              </p>
-            </div>
-
-            <div className="modules-stage" id="modulesStage">
-              <div className="modules-stack" id="modulesStack">
-                <div className="module-slide" onClick={() => launchDestination("pos")}>
-                  <div className="module-card bg-hl">
-                    <div className="module-card-inner">
-                      <svg className="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
-                        <rect width="700" height="400" fill="#ffffff" />
-                        <rect x="44" y="38" width="380" height="290" rx="14" fill="#f2f7fc" stroke="#172a46" strokeWidth="4" />
-                        <rect x="448" y="38" width="208" height="290" rx="14" fill="#f7e64a" stroke="#172a46" strokeWidth="4" />
-                        <rect x="70" y="68" width="160" height="22" rx="6" fill="#172a46" />
-                      </svg>
-                    </div>
-                    <div className="module-card-grad" />
-                    <h3 className="module-card-title">01 · Fast FEFO POS</h3>
-                  </div>
+          <div className="max-w-7xl mx-auto">
+            <div className="grid lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-5 margin-line pl-6 space-y-5">
+                <div>
+                  <p className="eyebrow-s">01–05 // INTERACTIVE MODULE WORKBENCH</p>
+                  <h2 className="h-section">
+                    Core <span className="hl">modules</span>
+                  </h2>
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+                    Select any module to inspect live clinical workflows or open the full interactive screen directly.
+                  </p>
                 </div>
 
-                <div className="module-slide" onClick={() => launchDestination("inventory")}>
-                  <div className="module-card bg-sky">
-                    <div className="module-card-inner">
-                      <svg className="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
-                        <rect width="700" height="400" fill="#ffffff" />
-                        <rect x="44" y="42" width="612" height="64" rx="10" fill="#e1f3e8" stroke="#172a46" strokeWidth="3" />
-                        <rect x="44" y="126" width="612" height="54" rx="10" fill="#f7e64a" stroke="#172a46" strokeWidth="3" />
-                        <rect x="44" y="196" width="612" height="54" rx="10" fill="#fce7e9" stroke="#e04f5f" strokeWidth="3" />
-                      </svg>
-                    </div>
-                    <div className="module-card-grad" />
-                    <h3 className="module-card-title">02 · Batch &amp; Expiry</h3>
-                  </div>
-                </div>
-
-                <div className="module-slide" onClick={() => navigate("/store/central-health-pharmacy")}>
-                  <div className="module-card bg-ok">
-                    <div className="module-card-inner">
-                      <svg className="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
-                        <rect width="700" height="400" fill="#ffffff" />
-                        <rect x="44" y="42" width="290" height="140" rx="12" fill="#f2f7fc" stroke="#172a46" strokeWidth="3" />
-                        <rect x="366" y="42" width="290" height="140" rx="12" fill="#e5effa" stroke="#172a46" strokeWidth="3" />
-                        <rect x="44" y="206" width="612" height="140" rx="12" fill="#f7e64a" stroke="#172a46" strokeWidth="3" />
-                      </svg>
-                    </div>
-                    <div className="module-card-grad" />
-                    <h3 className="module-card-title">03 · Storefront &amp; Rx Portal</h3>
-                  </div>
-                </div>
-
-                <div className="module-slide" onClick={() => launchDestination("automation")}>
-                  <div className="module-card bg-warn">
-                    <div className="module-card-inner">
-                      <svg className="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
-                        <rect width="700" height="400" fill="#ffffff" />
-                        <rect x="64" y="180" width="76" height="150" rx="8" fill="#f7e64a" stroke="#172a46" strokeWidth="3" />
-                        <rect x="172" y="110" width="76" height="220" rx="8" fill="#172a46" />
-                        <rect x="388" y="70" width="76" height="260" rx="8" fill="#1d7a46" />
-                      </svg>
-                    </div>
-                    <div className="module-card-grad" />
-                    <h3 className="module-card-title">04 · n8n AI Restock</h3>
-                  </div>
-                </div>
-
-                <div className="module-slide" onClick={() => launchDestination("integrations")}>
-                  <div className="module-card bg-margin">
-                    <div className="module-card-inner">
-                      <svg className="slot-art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMid slice">
-                        <rect width="700" height="400" fill="#ffffff" />
-                        <rect x="80" y="46" width="540" height="308" rx="14" fill="#f2f7fc" stroke="#172a46" strokeWidth="4" />
-                        <text x="135" y="175" fontFamily="JetBrains Mono" fontWeight="700" fontSize="54" fill="#172a46">
-                          WAHA + CW
-                        </text>
-                      </svg>
-                    </div>
-                    <div className="module-card-grad" />
-                    <h3 className="module-card-title">05 · Chatwoot &amp; WhatsApp</h3>
-                  </div>
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      idx: 0,
+                      code: "01",
+                      title: "Fast FEFO POS Terminal",
+                      desc: "Barcode checkout, auto oldest-batch picking, Hold/Resume bills & 80mm printing.",
+                      action: () => launchDestination("pos"),
+                    },
+                    {
+                      idx: 1,
+                      code: "02",
+                      title: "Batch & Expiry Intelligence",
+                      desc: "90/30/7-day warning radar with strict block on expired lots at counter billing.",
+                      action: () => launchDestination("inventory"),
+                    },
+                    {
+                      idx: 2,
+                      code: "03",
+                      title: "Storefront & Rx Portal",
+                      desc: "Public pharmacy storefront (/store/:slug) & private server-side Rx review.",
+                      action: () => navigate("/store/central-health-pharmacy"),
+                    },
+                    {
+                      idx: 3,
+                      code: "04",
+                      title: "n8n AI Restock Workflows",
+                      desc: "Demand insights & human-approved restock PO automation across suppliers.",
+                      action: () => launchDestination("automation"),
+                    },
+                    {
+                      idx: 4,
+                      code: "05",
+                      title: "Chatwoot & WAHA WhatsApp",
+                      desc: "Two-way WhatsApp order updates & live web widget connected to pharmacy orders.",
+                      action: () => launchDestination("integrations"),
+                    },
+                  ].map((m) => {
+                    const active = activeModuleIdx === m.idx;
+                    return (
+                      <button
+                        key={m.code}
+                        type="button"
+                        onClick={() => setActiveModuleIdx(m.idx)}
+                        className="w-full text-left p-4 rounded-xl border transition-all flex items-start justify-between gap-3"
+                        style={{
+                          backgroundColor: active ? "var(--surface-2)" : "var(--surface)",
+                          borderColor: active ? "var(--accent)" : "var(--line)",
+                          boxShadow: active ? "0 6px 20px -10px rgba(79, 70, 229, 0.35)" : "none",
+                        }}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span
+                            className="px-2.5 py-1 rounded-lg font-mono text-xs font-bold shrink-0"
+                            style={{
+                              backgroundColor: active ? "var(--accent)" : "var(--surface-2)",
+                              color: active ? "#ffffff" : "var(--muted)",
+                            }}
+                          >
+                            {m.code}
+                          </span>
+                          <div>
+                            <div className="font-archivo font-bold text-sm" style={{ color: "var(--ink)" }}>
+                              {m.title}
+                            </div>
+                            <div className="text-xs mt-1 leading-relaxed" style={{ color: "var(--muted)" }}>
+                              {m.desc}
+                            </div>
+                          </div>
+                        </div>
+                        <ArrowRight
+                          className="w-4 h-4 shrink-0 mt-1 transition-transform"
+                          style={{
+                            color: active ? "var(--accent)" : "var(--muted)",
+                            transform: active ? "translateX(2px)" : "none",
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="modules-badge" id="modulesBadge" aria-hidden="true">
-                <svg viewBox="0 0 200 200">
-                  <defs>
-                    <path id="badgeCirclePath" d="M 100, 100 m -70, 0 a 70,70 0 1,1 140,0 a 70,70 0 1,1 -140,0" />
-                  </defs>
-                  <circle cx="100" cy="100" r="95" fill="#f7e64a" stroke="#172a46" strokeWidth="5" />
-                  <text fill="#172a46" fontFamily="JetBrains Mono" fontSize="19" fontWeight="700">
-                    <textPath href="#badgeCirclePath" textLength="430" lengthAdjust="spacing">
-                      SCAN · BILL · FEFO · RESTOCK ·{" "}
-                    </textPath>
-                  </text>
-                </svg>
+              <div className="lg:col-span-7">
+                <div
+                  className="rounded-2xl border overflow-hidden shadow-xl"
+                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--line-strong)" }}
+                >
+                  <div
+                    className="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3"
+                    style={{ background: "linear-gradient(135deg, #0f102b 0%, #312e81 100%)", color: "#ffffff" }}
+                  >
+                    <div>
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
+                        Live Module Spotlight
+                      </div>
+                      <h3 className="font-archivo text-lg font-bold mt-0.5">
+                        {
+                          [
+                            "01 · Fast FEFO POS Terminal",
+                            "02 · Batch & Expiry Intelligence",
+                            "03 · Customer Storefront & Rx Portal",
+                            "04 · n8n AI Restock Workflows",
+                            "05 · Chatwoot & WAHA WhatsApp",
+                          ][activeModuleIdx]
+                        }
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targets = [
+                          () => launchDestination("pos"),
+                          () => launchDestination("inventory"),
+                          () => navigate("/store/central-health-pharmacy"),
+                          () => launchDestination("automation"),
+                          () => launchDestination("integrations"),
+                        ];
+                        targets[activeModuleIdx]();
+                      }}
+                      className="px-4 py-2 rounded-lg text-xs font-bold text-[#0f102b] bg-[#34d399] hover:opacity-95 transition"
+                    >
+                      Open Module →
+                    </button>
+                  </div>
+
+                  <div className="p-6 space-y-4">
+                    {activeModuleIdx === 0 && (
+                      <>
+                        <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                          <div className="p-3.5 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                            <div style={{ color: "var(--muted)" }} className="font-bold">Barcode Scan</div>
+                            <div className="font-archivo text-base font-extrabold mt-1">Enter-to-Add</div>
+                            <div className="text-[11px] mt-0.5" style={{ color: "var(--ok)" }}>USB &amp; SKU Match</div>
+                          </div>
+                          <div className="p-3.5 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                            <div style={{ color: "var(--muted)" }} className="font-bold">FEFO Guarantee</div>
+                            <div className="font-archivo text-base font-extrabold mt-1">Auto Deduct</div>
+                            <div className="text-[11px] mt-0.5" style={{ color: "var(--accent)" }}>MongoDB ACID</div>
+                          </div>
+                          <div className="p-3.5 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                            <div style={{ color: "var(--muted)" }} className="font-bold">Queue Control</div>
+                            <div className="font-archivo text-base font-extrabold mt-1">Hold &amp; Print</div>
+                            <div className="text-[11px] mt-0.5" style={{ color: "var(--ok)" }}>80mm Thermal Ready</div>
+                          </div>
+                        </div>
+                        <div className="space-y-2 text-xs">
+                          <div className="p-3 rounded-xl border flex justify-between items-center" style={{ borderColor: "var(--line)" }}>
+                            <span><strong>Augmentin 625mg</strong> · Co-Amoxiclav · Batch AUG-25X</span>
+                            <span className="badge badge-butter">PKR 360</span>
+                          </div>
+                          <div className="p-3 rounded-xl border flex justify-between items-center" style={{ borderColor: "var(--line)" }}>
+                            <span><strong>Lantus SoloStar</strong> · Cold-Chain 2–8°C · Batch LAN-26F</span>
+                            <span className="badge badge-sage">PKR 1,790</span>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {activeModuleIdx === 1 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="p-3.5 rounded-xl border flex justify-between items-center" style={{ backgroundColor: "var(--danger-soft)", borderColor: "rgba(225,29,72,0.3)" }}>
+                          <div>
+                            <div className="font-bold" style={{ color: "var(--danger)" }}>Expired Lot Blocked — Risek 40mg (RIS-24OLD)</div>
+                            <div style={{ color: "var(--danger)" }}>POS prevents dispensing expired stock automatically.</div>
+                          </div>
+                          <span className="badge badge-tomato">LOCKED</span>
+                        </div>
+                        <div className="p-3.5 rounded-xl border flex justify-between items-center" style={{ backgroundColor: "var(--warn-soft)", borderColor: "rgba(180,83,9,0.28)" }}>
+                          <div>
+                            <div className="font-bold" style={{ color: "var(--warn)" }}>Expiring Within 30d — Augmentin (AUG-25X)</div>
+                            <div style={{ color: "var(--warn)" }}>Prioritized first at checkout before fresher lots.</div>
+                          </div>
+                          <span className="badge badge-pink">FEFO #1</span>
+                        </div>
+                        <div className="p-3.5 rounded-xl border flex justify-between items-center" style={{ backgroundColor: "var(--ok-soft)", borderColor: "rgba(16,185,129,0.28)" }}>
+                          <div>
+                            <div className="font-bold" style={{ color: "var(--ok)" }}>Fresh Stock Verified — Panadol Extra (PAN-26C)</div>
+                            <div style={{ color: "var(--ok)" }}>180 strips available across Gulberg &amp; DHA branches.</div>
+                          </div>
+                          <span className="badge badge-sage">SAFE</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeModuleIdx === 2 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="p-4 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                          <div className="font-bold text-sm">Branded Tenant Storefront (/store/central-health-pharmacy)</div>
+                          <p className="mt-1" style={{ color: "var(--muted)" }}>
+                            Patients search real branch availability, upload private doctor prescriptions (Rx), and track order verification in real time.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">Private Server-Side Rx</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Authenticated file streaming for pharmacists only.</div>
+                          </div>
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">Order Tracking</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Pending Review → Approved → Ready / Dispatched.</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeModuleIdx === 3 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="p-4 rounded-xl border" style={{ backgroundColor: "var(--accent-soft)", borderColor: "rgba(79,70,229,0.3)" }}>
+                          <div className="font-bold text-sm" style={{ color: "var(--accent)" }}>Human-Gated n8n Restock Pipelines</div>
+                          <p className="mt-1" style={{ color: "var(--ink-2)" }}>
+                            AI analyzes low-stock thresholds, supplier lead times, and sales velocity, creating draft Purchase Orders that Owners approve with 1 click.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">Semantic AI Finder</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Query by symptom, therapeutic class, or generic salt.</div>
+                          </div>
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">Controlled Copilot</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Safe tenant-scoped MongoDB analytics answers.</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeModuleIdx === 4 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="p-4 rounded-xl border" style={{ backgroundColor: "var(--mint-soft)", borderColor: "rgba(16,185,129,0.3)" }}>
+                          <div className="font-bold text-sm" style={{ color: "var(--ok)" }}>Chatwoot Inbox + WAHA WhatsApp Container</div>
+                          <p className="mt-1" style={{ color: "var(--ink-2)" }}>
+                            Every customer order and WhatsApp inquiry creates a traceable support thread inside Chatwoot with automated order status callbacks.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">5 n8n Workflows Ready</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Order alerts, expiry digests, daily summaries &amp; AI triage.</div>
+                          </div>
+                          <div className="p-3 rounded-xl border" style={{ borderColor: "var(--line)" }}>
+                            <div className="font-bold">HMAC Signed Webhooks</div>
+                            <div className="mt-1" style={{ color: "var(--muted)" }}>Verified signature headers between services.</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 3: NIGHT-NOTEBOOK PARALLAX FLOOR */}
-        <section className="floor-section" id="floor">
-          <div className="floor-sticky">
-            <div className="floor-center">
-              <div className="floor-stamp">
-                <svg viewBox="0 0 220 130">
-                  <ellipse cx="110" cy="65" rx="100" ry="56" fill="#f7e64a" stroke="#e8eef7" strokeWidth="6" />
-                  <text
-                    x="110"
-                    y="78"
-                    textAnchor="middle"
-                    fontFamily="Yellowtail"
-                    fontSize="40"
-                    fill="#172a46"
-                    transform="rotate(-7 110 65)"
-                  >
-                    Sehat Stock
-                  </text>
-                </svg>
+        {/* SECTION 3: INTERACTIVE LIVE WORKSPACE PREVIEW (FROM FRIEND SAAS MIX) */}
+        <section
+          className="py-20"
+          style={{
+            background: "linear-gradient(135deg, #0f102b 0%, #191c48 100%)",
+            color: "#ffffff",
+          }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 border border-indigo-400/30 text-indigo-200">
+                <ShieldCheck className="w-4 h-4 text-[#10b981]" /> Interactive Workspace Preview
               </div>
-
-              <p className="eyebrow-m" style={{ color: "#e8d93f" }}>NIGHT NOTEBOOK // FROM COUNTER TO DOORSTEP</p>
-              <h2 className="h-team">
-                Run the <span className="scribble">floor</span>
+              <h2 className="font-archivo text-3xl sm:text-4xl font-extrabold leading-tight">
+                Run every counter, prescription &amp; branch in sync.
               </h2>
-              <p className="editorial-p">
-                Multi-tenant MongoDB SaaS with atomic FEFO POS, customer prescription portal, Chatwoot inbox, WAHA WhatsApp, and n8n AI workflows.
+              <p className="text-sm leading-relaxed text-indigo-100/80">
+                Switch tabs on the live workspace card to preview atomic FEFO checkout, automatic expired-batch lockouts, and n8n + WhatsApp automation before launching your workspace.
               </p>
-
-              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
-                <button type="button" className="floor-cta-btn" onClick={() => navigate("/register-pharmacy")}>
-                  Register Your Pharmacy
-                </button>
+              <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  className="floor-cta-btn"
-                  style={{ backgroundColor: "#15233a", color: "#e8eef7" }}
-                  onClick={() => navigate("/stores")}
+                  onClick={() => launchDestination("dashboard")}
+                  className="px-5 py-3 rounded-xl font-bold text-sm text-white transition"
+                  style={{ backgroundColor: "#10b981" }}
                 >
-                  Browse Storefronts
+                  Open Live Dashboard →
                 </button>
+                <Link
+                  to="/stores"
+                  className="px-5 py-3 rounded-xl font-bold text-sm border border-white/25 hover:bg-white/10 transition inline-flex items-center gap-2"
+                >
+                  <Store className="w-4 h-4" /> Browse Pharmacies
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div
+                className="rounded-2xl overflow-hidden border shadow-2xl"
+                style={{ backgroundColor: "var(--surface)", color: "var(--ink)", borderColor: "rgba(255,255,255,0.14)" }}
+              >
+                <div
+                  className="px-4 py-3 border-b flex items-center justify-between gap-2 flex-wrap"
+                  style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#e11d48]" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />
+                    <span className="ml-1 text-xs font-bold" style={{ color: "var(--muted)" }}>
+                      Central Health Pharmacy · Gulberg
+                    </span>
+                  </div>
+                  <div className="inline-flex rounded-lg p-0.5 border" style={{ backgroundColor: "var(--surface)", borderColor: "var(--line)" }}>
+                    {PREVIEW_TABS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setPreviewTab(t.id)}
+                        className="px-3 py-1 rounded-md text-[11px] font-bold transition"
+                        style={{
+                          backgroundColor: previewTab === t.id ? "var(--accent)" : "transparent",
+                          color: previewTab === t.id ? "#ffffff" : "var(--muted)",
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  {previewTab === "pos" && (
+                    <>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="p-3 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                          <div className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Shift Revenue</div>
+                          <div className="font-archivo text-lg font-extrabold mt-1">PKR 74,200</div>
+                          <div className="text-[11px] font-bold" style={{ color: "var(--ok)" }}>+16.4% avg</div>
+                        </div>
+                        <div className="p-3 rounded-xl border" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                          <div className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>FEFO Picked</div>
+                          <div className="font-archivo text-lg font-extrabold mt-1">100%</div>
+                          <div className="text-[11px] font-bold" style={{ color: "var(--accent)" }}>Oldest First</div>
+                        </div>
+                        <div className="p-3 rounded-xl border" style={{ backgroundColor: "var(--mint-soft)", borderColor: "rgba(16,185,129,0.25)" }}>
+                          <div className="text-[11px] font-bold" style={{ color: "var(--ok)" }}>Rx Reviewed</div>
+                          <div className="font-archivo text-lg font-extrabold mt-1" style={{ color: "var(--ok)" }}>14 Done</div>
+                          <div className="text-[11px] font-semibold" style={{ color: "var(--ok)" }}>2 waiting</div>
+                        </div>
+                      </div>
+                      <div className="rounded-xl border p-3.5 space-y-2" style={{ borderColor: "var(--line)" }}>
+                        <div className="flex justify-between items-center p-2.5 rounded-lg text-xs" style={{ backgroundColor: "var(--surface-2)" }}>
+                          <span><strong>Augmentin 625mg</strong> · Batch AUG-25X · FEFO Locked</span>
+                          <span className="font-bold" style={{ color: "var(--accent)" }}>PKR 360</span>
+                        </div>
+                        <div className="flex justify-between items-center p-2.5 rounded-lg text-xs" style={{ backgroundColor: "var(--surface-2)" }}>
+                          <span><strong>Lantus SoloStar 100IU</strong> · Cold-Chain Verified</span>
+                          <span className="font-bold" style={{ color: "var(--accent)" }}>PKR 1,790</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {previewTab === "expiry" && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-3 rounded-xl border" style={{ backgroundColor: "var(--danger-soft)", borderColor: "rgba(225,29,72,0.25)" }}>
+                        <div className="flex items-center gap-2.5 text-xs">
+                          <Lock className="w-4 h-4 shrink-0" style={{ color: "var(--danger)" }} />
+                          <div>
+                            <div className="font-bold" style={{ color: "var(--danger)" }}>Risek 40mg · Batch RIS-24OLD</div>
+                            <div style={{ color: "var(--danger)" }}>Expired batch automatically blocked at POS checkout</div>
+                          </div>
+                        </div>
+                        <span className="badge badge-tomato">LOCKED</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 rounded-xl border" style={{ backgroundColor: "var(--ok-soft)", borderColor: "rgba(16,185,129,0.25)" }}>
+                        <div className="text-xs">
+                          <div className="font-bold" style={{ color: "var(--ok)" }}>Glucophage 500mg · Batch GLU-26B</div>
+                          <div style={{ color: "var(--ok)" }}>Safe shelf life · 92 packs available in Main Branch</div>
+                        </div>
+                        <span className="badge badge-sage">SAFE</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {previewTab === "ai" && (
+                    <div className="space-y-3">
+                      <div className="p-3.5 rounded-xl border flex items-start gap-3 text-xs" style={{ backgroundColor: "var(--accent-soft)", borderColor: "rgba(79,70,229,0.25)" }}>
+                        <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} />
+                        <div>
+                          <div className="font-bold" style={{ color: "var(--accent)" }}>AI Semantic Medicine Copilot</div>
+                          <div className="mt-1" style={{ color: "var(--ink-2)" }}>
+                            Natural-language search &amp; MongoDB telemetry assistant with human-approved n8n restock drafts.
+                          </div>
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl border flex items-start gap-3 text-xs" style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}>
+                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "var(--ok)" }} />
+                        <div>
+                          <div className="font-bold">WAHA WhatsApp + Chatwoot Live Inbox</div>
+                          <div className="mt-1" style={{ color: "var(--muted)" }}>
+                            Two-way WhatsApp alerts, order confirmations &amp; Rx review status updates via n8n workflows.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="floor-photos" id="floorPhotos">
-            <div className="floor-card side-left" data-speed="1" style={{ left: "3vw", top: "4%", width: "13rem", transform: "rotate(-4deg)" }}>
-              <div className="floor-card-frame">
-                <svg className="slot-art" viewBox="0 0 240 300">
-                  <rect width="240" height="300" fill="#15233a" />
-                  <circle cx="120" cy="110" r="46" fill="#f7e64a" />
-                  <path d="M52 270 C52 210 188 210 188 270 Z" fill="#e04f5f" />
-                </svg>
-              </div>
-              <span className="floor-sticker">CASHIER POS</span>
-            </div>
+        {/* SECTION 4: CAPABILITIES GRID (MIXING CLEAN SAAS FEATURES) */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+          <div className="max-w-2xl mb-12 space-y-2.5">
+            <span className="badge badge-butter">Complete MERN Suite</span>
+            <h2 className="font-archivo text-3xl sm:text-4xl font-extrabold tracking-tight">
+              Built for real pharmacy counters &amp; online patients.
+            </h2>
+            <p style={{ color: "var(--muted)" }}>
+              Every sale, return, prescription, and supplier purchase is ACID-safe with MongoDB replica-set transactions.
+            </p>
+          </div>
 
-            <div className="floor-card side-left" data-speed="0.65" style={{ left: "21vw", top: "22%", width: "11rem", transform: "rotate(3deg)" }}>
-              <div className="floor-card-frame">
-                <svg className="slot-art" viewBox="0 0 240 300">
-                  <rect width="240" height="300" fill="#1e3150" />
-                  <rect x="44" y="54" width="152" height="184" rx="12" fill="#ffffff" />
-                  <text x="72" y="148" fontFamily="Familjen Grotesk" fontWeight="700" fontSize="60" fill="#e04f5f">Rx</text>
-                </svg>
-                <span className="floor-tag">PHARMACIST</span>
-              </div>
-            </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { icon: ShoppingCart, title: "Atomic FEFO POS Terminal", desc: "Barcode scanning, split discounts with owner PIN guard, Hold/Resume queues, JazzCash/EasyPaisa, and 80mm printing.", to: "/features" },
+              { icon: Clock, title: "Expiry & Recall Shield", desc: "90/30/7-day warning radar blocks expired batches from POS checkout while prioritizing earliest valid lots.", to: "/features" },
+              { icon: FileCheck2, title: "Storefront & Rx Portal", desc: "Dedicated tenant storefronts (/store/:slug) with private server-side Rx uploads reviewed by pharmacists.", to: "/stores" },
+              { icon: Bot, title: "AI Copilot & Restock", desc: "Semantic medicine finder, natural-language analytics Q&A, and approval-gated n8n restock drafts.", to: "/solutions" },
+              { icon: MessageSquare, title: "Chatwoot & WAHA WhatsApp", desc: "Integrated support widget, WhatsApp dispatch alerts, and 5 ready-to-run n8n automation workflows.", to: "/solutions" },
+              { icon: Building2, title: "8-Role Multi-Branch RBAC", desc: "Super Admin, Owner, Admin, Manager, Pharmacist, Cashier, Inventory Staff, and Customer roles.", to: "/register-pharmacy" },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                to={item.to}
+                className="panel-card flex flex-col justify-between gap-4 hover:border-[var(--accent)] transition-all group"
+              >
+                <div>
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-105"
+                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+                  >
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-archivo text-lg font-bold">{item.title}</h3>
+                  <p className="text-sm mt-2 leading-relaxed" style={{ color: "var(--muted)" }}>
+                    {item.desc}
+                  </p>
+                </div>
+                <span className="text-xs font-bold inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
+                  Explore module <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-            <div className="floor-card side-right" data-speed="0.8" style={{ right: "3vw", top: "3%", width: "13rem", transform: "rotate(4deg)" }}>
-              <div className="floor-card-frame">
-                <svg className="slot-art" viewBox="0 0 240 300">
-                  <rect width="240" height="300" fill="#15233a" />
-                  <rect x="42" y="160" width="38" height="90" rx="6" fill="#ffffff" />
-                  <rect x="100" y="100" width="38" height="150" rx="6" fill="#f7e64a" />
-                  <rect x="158" y="64" width="38" height="186" rx="6" fill="#6fd394" />
-                </svg>
-              </div>
-              <span className="floor-sticker">OWNER SAAS</span>
+        {/* SECTION 5: PRICING SECTION WITH MONTHLY / ANNUAL TOGGLE */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+          <div className="text-center max-w-2xl mx-auto mb-10 space-y-3">
+            <span className="badge badge-butter">Transparent SaaS Pricing</span>
+            <h2 className="font-archivo text-3xl sm:text-4xl font-extrabold tracking-tight">
+              Plans tailored for single counters to hospital chains.
+            </h2>
+            <div className="inline-flex items-center p-1 rounded-xl border mt-2" style={{ backgroundColor: "var(--surface)", borderColor: "var(--line-strong)" }}>
+              <button
+                type="button"
+                onClick={() => setAnnualBilling(false)}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold transition"
+                style={{
+                  backgroundColor: !annualBilling ? "var(--ink)" : "transparent",
+                  color: !annualBilling ? "var(--bg)" : "var(--muted)",
+                }}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnnualBilling(true)}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold transition"
+                style={{
+                  backgroundColor: annualBilling ? "var(--accent)" : "transparent",
+                  color: annualBilling ? "#ffffff" : "var(--muted)",
+                }}
+              >
+                Annual (Save 20%)
+              </button>
             </div>
+          </div>
 
-            <div className="floor-card side-right" data-speed="1.15" style={{ right: "21vw", top: "36%", width: "12rem", transform: "rotate(-5deg)" }}>
-              <div className="floor-card-frame">
-                <svg className="slot-art" viewBox="0 0 240 300">
-                  <rect width="240" height="300" fill="#1e3150" />
-                  <circle cx="120" cy="140" r="64" fill="#ffffff" />
-                  <text x="64" y="150" fontFamily="JetBrains Mono" fontWeight="700" fontSize="26" fill="#172a46">WAHA+N8N</text>
-                </svg>
-                <span className="floor-tag">AUTOMATION</span>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className="rounded-2xl p-6 border flex flex-col justify-between transition"
+                style={
+                  plan.featured
+                    ? {
+                        background: "linear-gradient(160deg, #0f102b 0%, #312e81 100%)",
+                        color: "#ffffff",
+                        borderColor: "#4f46e5",
+                        boxShadow: "0 18px 40px -12px rgba(79, 70, 229, 0.45)",
+                      }
+                    : {
+                        backgroundColor: "var(--surface)",
+                        color: "var(--ink)",
+                        borderColor: "var(--line)",
+                        boxShadow: "var(--shadow)",
+                      }
+                }
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-archivo text-lg font-bold">{plan.name}</h3>
+                    {plan.featured && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#10b981] text-[#0f102b]">
+                        Popular
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-4">
+                    <span className="font-archivo text-3xl font-extrabold">
+                      {plan.monthly === 0
+                        ? "Free"
+                        : `PKR ${(annualBilling ? plan.annual : plan.monthly).toLocaleString()}`}
+                    </span>
+                    {plan.monthly > 0 && <span className="text-xs ml-1 opacity-75">/month</span>}
+                  </div>
+
+                  <div
+                    className="mt-4 pt-4 border-t text-xs space-y-2"
+                    style={{ borderColor: plan.featured ? "rgba(255,255,255,0.16)" : "var(--line)" }}
+                  >
+                    <div className="font-semibold opacity-90">{plan.branches} · {plan.users}</div>
+                    <div className="opacity-75">{plan.skus}</div>
+                    {plan.features.map((f) => (
+                      <div key={f} className="flex items-center gap-2 pt-0.5">
+                        <Check className="w-3.5 h-3.5 shrink-0 text-[#10b981]" />
+                        <span>{f}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Link
+                  to="/register-pharmacy"
+                  className="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-bold transition block"
+                  style={
+                    plan.featured
+                      ? { backgroundColor: "#4f46e5", color: "#ffffff" }
+                      : { backgroundColor: "var(--surface-2)", color: "var(--ink)", border: "1px solid var(--line-strong)" }
+                  }
+                >
+                  {plan.monthly === 0 ? "Start Free Workspace" : `Choose ${plan.name}`}
+                </Link>
               </div>
-            </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 6: FAQ ACCORDION */}
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-20">
+          <div className="text-center mb-8">
+            <h2 className="font-archivo text-2xl sm:text-3xl font-extrabold">Frequently Asked Questions</h2>
+          </div>
+          <div className="space-y-3">
+            {FAQS.map((item, idx) => (
+              <div key={item.q} className="panel-card p-0 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
+                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm"
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 transition-transform ${openFaq === idx ? "rotate-180" : ""}`}
+                    style={{ color: "var(--accent)" }}
+                  />
+                </button>
+                {openFaq === idx && (
+                  <div className="px-5 pb-4 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </section>
       </main>
+
+      {/* CLEAN FOOTER */}
+      <footer
+        className="py-12"
+        style={{
+          backgroundColor: "#0f102b",
+          color: "#f1f5ff",
+          borderTop: "1px solid rgba(255,255,255,0.08)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
+          <div className="space-y-3">
+            <BrandLogo inverted />
+            <p className="text-xs leading-relaxed" style={{ color: "#a5b4fc" }}>
+              Multi-tenant MERN Pharmacy POS, atomic FEFO batch protection, customer storefront &amp; Rx portal, Chatwoot + WAHA WhatsApp support, and n8n AI automation.
+            </p>
+          </div>
+          <div>
+            <h4 className="font-bold uppercase text-xs tracking-wider mb-3" style={{ color: "#10b981" }}>Platform</h4>
+            <ul className="space-y-2 text-xs" style={{ color: "#c7d0eb" }}>
+              <li><Link to="/features" className="hover:text-white">POS &amp; FEFO Features</Link></li>
+              <li><Link to="/solutions" className="hover:text-white">Pharmacy Solutions</Link></li>
+              <li><Link to="/pricing" className="hover:text-white">SaaS Plans (PKR)</Link></li>
+              <li><Link to="/register-pharmacy" className="hover:text-white">Register Pharmacy</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold uppercase text-xs tracking-wider mb-3" style={{ color: "#a5b4fc" }}>Portals</h4>
+            <ul className="space-y-2 text-xs" style={{ color: "#c7d0eb" }}>
+              <li><Link to="/stores" className="hover:text-white">Browse Pharmacies</Link></li>
+              <li><Link to="/store/central-health-pharmacy" className="hover:text-white">Central Health Storefront</Link></li>
+              <li><Link to="/customer/login" className="hover:text-white">Customer Sign In</Link></li>
+              <li><Link to="/login" className="hover:text-white">Pharmacy Staff / Super Admin</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold uppercase text-xs tracking-wider mb-3" style={{ color: "#38bdf8" }}>Compliance</h4>
+            <ul className="space-y-2 text-xs" style={{ color: "#c7d0eb" }}>
+              <li><Link to="/about" className="hover:text-white">About Sehat Stock</Link></li>
+              <li><Link to="/contact" className="hover:text-white">Contact &amp; Demo</Link></li>
+              <li style={{ color: "#8b95bf" }}>Asia/Karachi (PKT) · PKR Ledger</li>
+            </ul>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
