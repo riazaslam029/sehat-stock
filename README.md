@@ -76,23 +76,69 @@ Every pharmacy business operates under an isolated `tenantId` resolved strictly 
 
 ---
 
-## Quick Start (Local Development)
+## Quick Start (Evaluator / Docker Compose — Recommended)
+
+Runs the full stack (`web`, `api`, `mongo` replica set `rs0`, `redis`, `chatwoot-postgres`, `chatwoot`, `chatwoot-worker`, `waha`, `n8n`) over an isolated Docker bridge network (`sehatstock_net`).
+
+### Prerequisites
+- Docker Engine + Docker Compose v2 (on Windows, use Docker Engine inside WSL2 Ubuntu or Linux; on macOS/Linux, standard Docker/OrbStack/Colima works)
+- `openssl` (for generating secrets)
+
+### Steps
+```bash
+# 1. Clone the repository
+git clone https://github.com/riazaslam029/sehat-stock.git
+cd sehat-stock
+
+# 2. Create .env from template
+cp .env.example .env
+```
+
+Generate a unique secret for each required entry in `.env` using:
+```bash
+openssl rand -hex 32
+```
+Fill in all 10 generated keys (`JWT_SECRET`, `MONGO_PASSWORD`, `MONGO_REPLICA_KEY`, `CHATWOOT_PG_PASSWORD`, `CHATWOOT_SECRET_KEY_BASE`, `WAHA_API_KEY`, `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SECRET`, `WAHA_WEBHOOK_SECRET`, `CHATWOOT_WEBHOOK_SECRET`). Leave the external/post-setup integration keys blank unless you are connecting Chatwoot/Gemini/Meta.
 
 ```bash
-# 1. Install dependencies across root, server, and client
+# 3. Start the entire stack
+docker compose up -d
+
+# 4. Watch startup logs until api shows it is listening on port 5000
+docker compose logs -f api
+```
+
+On first boot against an empty MongoDB database, the API automatically runs `ensureDefaultSeed()`—creating the demo pharmacies, staff accounts, customer account, medicines, FEFO batches, and sample prescription order with no extra seed command required.
+
+### Service URLs
+| Service | URL | Notes |
+| :--- | :--- | :--- |
+| **Web App (Frontend)** | `http://localhost:5173` | React + Vite portal, storefronts, POS & Super Admin |
+| **Express API** | `http://localhost:5000` | REST backend (`/api/*`) |
+| **Chatwoot** | `http://localhost:3001` | Support inbox dashboard (`chatwoot` web + `chatwoot-worker`) |
+| **WAHA Dashboard** | `http://localhost:3002` | WhatsApp gateway (user `admin`, password = `WAHA_API_KEY`) |
+| **n8n Workflows** | `http://localhost:5678` | Automation editor (mounts `integrations/n8n/workflows` read-only) |
+| **MongoDB / Redis** | `localhost:27017` / `localhost:6379` | Replica set `rs0` (user `sehatstock_mongo`) & Redis |
+
+To stop containers (`-v` also resets database volumes):
+```bash
+docker compose down
+```
+
+---
+
+## Alternative: Local Host Dev (Without Docker)
+
+If you only want to evaluate the MERN application without Chatwoot/WAHA/n8n containers:
+
+```bash
 npm run install:all
-
-# 2. Copy environment template (if .env does not exist yet)
-cp .env.example .env
-
-# 3. Seed demo Pakistani pharmacies, medicines, FEFO batches, and sample Rx order
+cp .env.example .env   # set at least JWT_SECRET; leave DB blank for in-memory MongoMemoryReplSet
 npm run seed
-
-# 4. Run Express API (http://localhost:5000) & Vite React Client (http://localhost:5173)
 npm run dev
 ```
 
-> **Note:** Leaving `MONGODB_URI` blank in `.env` automatically boots an in-memory MongoDB Replica Set (`MongoMemoryReplSet`) with full ACID transaction support. Connecting your free **MongoDB Atlas** cluster URI persists all data to the cloud.
+> Leaving `MONGODB_URI` unset with `USE_IN_MEMORY_MONGO=true` boots an in-memory MongoDB Replica Set (`MongoMemoryReplSet`) with full ACID transaction support.
 
 ---
 
@@ -114,41 +160,39 @@ npm run dev
 
 ---
 
-## Free Setup Guide: MongoDB + Chatwoot + WAHA + n8n
+## Configuring Integrations (Chatwoot + WAHA + n8n + Gemini)
 
-Every external service is optional during core MERN development and supports **100% free** self-hosted Docker Compose setup or free cloud tiers. Detailed steps live in [`docs/CHATWOOT_SETUP.md`](docs/CHATWOOT_SETUP.md), [`docs/WAHA_SETUP.md`](docs/WAHA_SETUP.md), and [`docs/N8N_SETUP.md`](docs/N8N_SETUP.md).
+Every integration is pre-wired in `compose.yaml` over `sehatstock_net` and optional for core POS/portal testing. Detailed guides live in [`docs/CHATWOOT_SETUP.md`](docs/CHATWOOT_SETUP.md), [`docs/WAHA_SETUP.md`](docs/WAHA_SETUP.md), and [`docs/N8N_SETUP.md`](docs/N8N_SETUP.md).
 
-### 1. MongoDB (Free Cloud via Atlas M0)
-1. Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/atlas).
-2. Add your database user and allow network access (`0.0.0.0/0` for dev).
-3. Paste the `mongodb+srv://...` connection string into `.env` (`MONGODB_URI=...`, `USE_IN_MEMORY_MONGO=false`) and run `npm run seed`.
-
-### 2. Chatwoot + WAHA + n8n (Free Self-Hosted Stack via Docker Desktop)
-Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/), ensure it is running, then launch the pre-configured stack (includes `chatwoot-prepare`, `chatwoot` web + `chatwoot-worker` Sidekiq, `redis`, `chatwoot-postgres`, `waha`, and `n8n`):
-
-```bash
-npm run integrations:up
-```
-
-Then configure each service UI once:
-1. **Chatwoot (`http://localhost:3001`)** *(or zero-Docker free tier at `https://app.chatwoot.com`)*:
-   - Complete onboarding & create a **Website Inbox** (`Settings -> Inboxes`).
-   - Add Webhook (`Settings -> Integrations -> Webhooks`): `http://host.docker.internal:5000/api/integrations/chatwoot/webhook`.
-   - Copy Website Token (`CHATWOOT_WEBSITE_TOKEN`), Account ID, Inbox ID, and User Profile API Token (`CHATWOOT_API_ACCESS_TOKEN`) plus `CHATWOOT_BASE_URL=http://localhost:3001` into `.env`.
-2. **WAHA WhatsApp (`http://localhost:3002/dashboard`)**:
-   - Sign in with username `admin` and password matching `WAHA_API_KEY` in `.env`.
-   - Start session `default` -> **Scan the QR Code** with WhatsApp (`Linked Devices`) on your phone.
-   - Connect WAHA's Chatwoot App (`http://chatwoot:3000`) and set `WAHA_BASE_URL=http://localhost:3002` in `.env`.
-3. **n8n Workflows (`http://localhost:5678`)**:
-   - Open `http://localhost:5678` -> **Workflows -> Import from File** and import the 5 JSON files in `integrations/n8n/workflows/`:
+1. **Chatwoot (`http://localhost:3001`):**
+   - Complete onboarding and create a **Website Inbox** (`Settings -> Inboxes`).
+   - Add Webhook (`Settings -> Integrations -> Webhooks`): `http://api:5000/api/integrations/chatwoot/webhook`.
+   - Copy Website Token (`CHATWOOT_WEBSITE_TOKEN`), HMAC Token (`CHATWOOT_HMAC_TOKEN`), and User Profile API Token (`CHATWOOT_API_ACCESS_TOKEN`) into `.env`.
+2. **WAHA WhatsApp (`http://localhost:3002`):**
+   - Sign in (`admin` / your `WAHA_API_KEY`), start session `default`, and scan the QR code under WhatsApp **Linked Devices**.
+   - WAHA is pre-configured with `WAHA_CHATWOOT_URL=http://chatwoot:3000` and webhook target `http://api:5000/api/integrations/waha/webhook`.
+3. **n8n Workflows (`http://localhost:5678`):**
+   - Import the 5 JSON files mounted inside the container at `/home/node/workflows` (from `integrations/n8n/workflows/`):
      - `workflow-a-order-notifications.json`
      - `workflow-b-stock-expiry-monitoring.json`
      - `workflow-c-daily-pharmacy-summary.json`
      - `workflow-d-ai-customer-support.json`
      - `workflow-e-restock-approval.json`
-   - Configure Header Auth credentials, activate the workflows, and set `N8N_BASE_URL=http://localhost:5678` in `.env`.
-4. **(Optional) Free Gemini AI Key:** Generate a free key in [Google AI Studio](https://aistudio.google.com/) and set `GEMINI_API_KEY` in `.env`.
-5. Restart `npm run dev`, open **`/app/integrations`**, and click **`Test All Connections`** to verify every service turns **LIVE**.
+   - Configure Header Auth using `N8N_WEBHOOK_SECRET` and activate the workflows.
+4. **(Optional) Google Gemini AI:** Set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/) in `.env`.
+5. Recreate `api` to pick up new `.env` tokens (`docker compose up -d api`), open **`/app/integrations`**, and click **`Test All Connections`**.
+
+---
+
+## Production Deployment Considerations
+
+The root `compose.yaml` is intentionally tuned for **portable local evaluation** (live bind mounts `./server` and `./client`, `tsx watch`, Vite dev server, published DB ports). Before deploying to production, apply these separate hardening steps:
+
+- **Built Production Images (No Bind Mounts / Dev Servers):** Build multi-stage Dockerfiles compiling `server` (`npm run build` -> `node dist/index.js`, `NODE_ENV=production`) and serving static `client/dist/` assets via Nginx/Caddy or CDN instead of running Vite dev server.
+- **HTTPS & Reverse Proxy:** Terminate TLS (`https://`) at Nginx, Caddy, or Traefik for the app, API, Chatwoot, and n8n webhooks; update `CLIENT_URL`, `FRONTEND_URL`, and `WEBHOOK_URL` to public HTTPS domains.
+- **Database & Network Isolation:** Remove published host ports for `mongo` (`27017`) and `redis` (`6379`) so databases are unreachable outside the private network, enable Redis `--requirepass`, and use MongoDB Atlas or a multi-node replica set with automated backups.
+- **Secrets & Storage:** Use container orchestrator secrets / cloud secret manager instead of `.env` files on disk, and back `UPLOAD_DIR` (prescription uploads) and `chatwoot_storage` with durable encrypted object storage (S3/R2) or backed-up volumes.
+- **WhatsApp Channel:** Switch `WHATSAPP_PROVIDER=meta` (`META_WA_TOKEN`, `META_WA_PHONE_ID`) instead of WAHA `WEBJS` for commercial reliability.
 
 ---
 
@@ -178,7 +222,8 @@ sehatstock/
 │       ├── routes/                      # 15 REST API route groups (/api/*)
 │       ├── services/                    # FEFO POS checkout, controlled AI tools & audit trail
 │       └── __tests__/                   # Vitest + Supertest business logic & isolation suite
-├── integrations/                        # Docker Compose stack + 5 importable n8n workflow JSONs
+├── compose.yaml                         # Full-stack Compose setup (web, api, mongo rs0, redis, chatwoot, waha, n8n)
+├── integrations/                        # 5 importable n8n workflow JSONs & standalone integration setup
 ├── scripts/migration/                   # Legacy Postgres/Drizzle to MongoDB migration utility
 └── docs/                                # Architecture, API, Schema, Chatwoot, WAHA, n8n, Demo & Audit docs
 ```
@@ -187,7 +232,8 @@ sehatstock/
 
 ## Root Scripts & Verification
 
-- `npm run dev` — Run Express API (`5000`) & Vite client (`5173`) concurrently
+- `npm run compose:up` / `npm run compose:down` — Start/stop the full-stack Docker Compose environment (`compose.yaml`)
+- `npm run dev` — Run Express API (`5000`) & Vite client (`5173`) concurrently on host
 - `npm run build` — Compile backend (`tsc`) and production Vite frontend (`tsc --noEmit && vite build`)
 - `npm run typecheck` — Run strict TypeScript checks across `server` and `client`
 - `npm test` — Execute Vitest + Supertest integration tests (`MongoMemoryReplSet`) covering FEFO batch deduction, expired batch rejection, ACID transaction rollback, discount authorization overrides, cross-tenant isolation, Rx-only order blocks, return stock restoration, webhook idempotency, and Super Admin restrictions
