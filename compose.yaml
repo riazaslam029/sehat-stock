@@ -1,14 +1,38 @@
 # ==============================================================================
-# SEHAT STOCK — UNIFIED FULL-STACK COMPOSE CONFIGURATION (compose.yaml)
-# Runs MongoDB Replica Set, Redis, Express API, React Web, Chatwoot, WAHA & n8n
+# SEHAT STOCK — PORTABLE FULL-STACK COMPOSE CONFIGURATION (compose.yaml)
+# Non-secret defaults & internal URLs live here; only secrets live in .env
 # Usage: docker compose up -d   (or: podman compose up -d)
 # ==============================================================================
+
+x-chatwoot-env: &chatwoot_env
+  RAILS_ENV: production
+  FRONTEND_URL: http://localhost:3001
+  POSTGRES_HOST: chatwoot-postgres
+  POSTGRES_DATABASE: chatwoot_production
+  POSTGRES_USERNAME: ${CHATWOOT_PG_USER:?Set CHATWOOT_PG_USER in .env}
+  POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:?Set CHATWOOT_PG_PASSWORD in .env}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379
+  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?Set CHATWOOT_SECRET_KEY_BASE in .env}
 
 services:
   mongo:
     image: mongo:7.0
     container_name: sehatstock-mongo
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:?Set MONGO_REPLICA_KEY in .env}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /data/configdb
+        printf '%s\n' "$$MONGO_REPLICA_KEY" > /data/configdb/mongo.key
+        chown mongodb:mongodb /data/configdb/mongo.key
+        chmod 400 /data/configdb/mongo.key
+        exec docker-entrypoint.sh "$$@"
+      - --
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/data/configdb/mongo.key"]
     ports:
       - "27017:27017"
     volumes:
@@ -18,11 +42,8 @@ services:
     healthcheck:
       test:
         [
-          "CMD",
-          "mongosh",
-          "--quiet",
-          "--eval",
-          "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }",
+          "CMD-SHELL",
+          "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }\"",
         ]
       interval: 10s
       timeout: 5s
@@ -32,7 +53,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sehatstock-redis
-    command: ["redis-server", "--appendonly", "yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     ports:
       - "6379:6379"
     volumes:
@@ -40,7 +63,7 @@ services:
     networks:
       - sehatstock_net
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -51,14 +74,14 @@ services:
     container_name: sehatstock-chatwoot-pg
     environment:
       POSTGRES_DB: chatwoot_production
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
+      POSTGRES_USER: ${CHATWOOT_PG_USER:?Set CHATWOOT_PG_USER in .env}
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:?Set CHATWOOT_PG_PASSWORD in .env}
     volumes:
       - chatwoot_pg:/var/lib/postgresql/data
     networks:
       - sehatstock_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d chatwoot_production"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -73,13 +96,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      RAILS_ENV: production
-      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
-      FRONTEND_URL: http://localhost:3001
-      POSTGRES_HOST: chatwoot-postgres
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
-      REDIS_URL: redis://redis:6379
+      <<: *chatwoot_env
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "rails", "db:chatwoot_prepare"]
     networks:
@@ -99,13 +116,7 @@ services:
     ports:
       - "3001:3000"
     environment:
-      RAILS_ENV: production
-      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
-      FRONTEND_URL: http://localhost:3001
-      POSTGRES_HOST: chatwoot-postgres
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
-      REDIS_URL: redis://redis:6379
+      <<: *chatwoot_env
       RAILS_MAX_THREADS: "2"
       WEB_CONCURRENCY: "1"
     entrypoint: docker/entrypoints/rails.sh
@@ -127,13 +138,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      RAILS_ENV: production
-      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
-      FRONTEND_URL: http://localhost:3001
-      POSTGRES_HOST: chatwoot-postgres
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
-      REDIS_URL: redis://redis:6379
+      <<: *chatwoot_env
       SIDEKIQ_CONCURRENCY: "2"
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
@@ -152,10 +157,10 @@ services:
     ports:
       - "3002:3000"
     environment:
-      WAHA_API_KEY: ${WAHA_API_KEY:-sehatstock_waha_local_key_2026}
+      WAHA_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
       WAHA_DASHBOARD_ENABLED: "true"
       WAHA_DASHBOARD_USERNAME: admin
-      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY:-sehatstock_waha_local_key_2026}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
       WHATSAPP_DEFAULT_ENGINE: WEBJS
       WHATSAPP_START_SESSION: default
       WHATSAPP_HOOK_URL: http://api:5000/api/integrations/waha/webhook
@@ -174,7 +179,7 @@ services:
       - "5678:5678"
     environment:
       N8N_HOST: localhost
-      N8N_PORT: 5678
+      N8N_PORT: "5678"
       N8N_PROTOCOL: http
       WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: Asia/Karachi
@@ -182,6 +187,7 @@ services:
       SEHATSTOCK_API_URL: http://api:5000/api
       WAHA_BASE_URL: http://waha:3000
       CHATWOOT_BASE_URL: http://chatwoot:3000
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./integrations/n8n/workflows:/home/node/workflows:ro
@@ -198,19 +204,42 @@ services:
         condition: service_healthy
     ports:
       - "5000:5000"
-    env_file:
-      - path: .env
-        required: false
     environment:
+      # --- Non-secret runtime & internal service wiring ---
       NODE_ENV: development
       PORT: "5000"
       CLIENT_URL: http://localhost:5173
-      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/sehatstock?replicaSet=rs0}
       USE_IN_MEMORY_MONGO: "false"
       UPLOAD_DIR: /app/server/private_uploads
+      JWT_EXPIRES_IN: 24h
       CHATWOOT_BASE_URL: http://chatwoot:3000
+      CHATWOOT_ACCOUNT_ID: "1"
+      CHATWOOT_INBOX_ID: "1"
+      WHATSAPP_PROVIDER: waha
       WAHA_BASE_URL: http://waha:3000
+      WAHA_SESSION: default
       N8N_BASE_URL: http://n8n:5678
+      N8N_ORDER_WEBHOOK_PATH: /webhook/sehatstock-order-created
+      N8N_RESTOCK_WEBHOOK_PATH: /webhook/sehatstock-restock-draft
+      N8N_SUPPORT_WEBHOOK_PATH: /webhook/sehatstock-chatwoot-support
+
+      # --- Assembled DB URL (no hand-crafted connection string needed in .env) ---
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo:27017/sehatstock?authSource=admin&replicaSet=rs0
+
+      # --- Required Secrets (from .env) ---
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      WAHA_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
+
+      # --- Optional Integration Secrets (from .env once provisioned) ---
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CHATWOOT_API_ACCESS_TOKEN: ${CHATWOOT_API_ACCESS_TOKEN:-}
+      CHATWOOT_WEBSITE_TOKEN: ${CHATWOOT_WEBSITE_TOKEN:-}
+      CHATWOOT_HMAC_TOKEN: ${CHATWOOT_HMAC_TOKEN:-}
+      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:-}
+      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:-}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+      META_WA_TOKEN: ${META_WA_TOKEN:-}
+      META_WA_PHONE_ID: ${META_WA_PHONE_ID:-}
     volumes:
       - ./server:/app/server
       - server_node_modules:/app/server/node_modules
