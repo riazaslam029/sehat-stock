@@ -12,8 +12,8 @@
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
     "test": "npm --prefix server test",
     "seed": "npm --prefix server run seed",
-    "integrations:up": "docker compose -f integrations/docker-compose.yml --profile integrations up -d",
-    "integrations:down": "docker compose -f integrations/docker-compose.yml --profile integrations down",
+    "integrations:up": "docker compose --env-file .env -f integrations/docker-compose.yml --profile integrations up -d",
+    "integrations:down": "docker compose --env-file .env -f integrations/docker-compose.yml --profile integrations down",
     "migrate:pg-to-mongo": "tsx scripts/migration/migrate-pg-to-mongo.ts"
   },
   "devDependencies": {

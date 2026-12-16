@@ -2,6 +2,7 @@ services:
   mongo:
     image: mongo:7.0
     container_name: sehatstock-mongo
+    profiles: ["local-mongo"]
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
@@ -16,6 +17,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sehatstock-redis
+    restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -30,6 +32,7 @@ services:
   chatwoot-postgres:
     image: pgvector/pgvector:pg15
     container_name: sehatstock-chatwoot-pg
+    restart: unless-stopped
     profiles: ["integrations", "chatwoot"]
     environment:
       POSTGRES_DB: chatwoot_production
@@ -85,8 +88,11 @@ services:
       POSTGRES_USERNAME: postgres
       POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
       REDIS_URL: redis://redis:6379
+      RAILS_MAX_THREADS: "2"
+      WEB_CONCURRENCY: "1"
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    restart: unless-stopped
     volumes:
       - chatwoot_storage:/app/storage
     extra_hosts:
@@ -111,8 +117,10 @@ services:
       POSTGRES_USERNAME: postgres
       POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
       REDIS_URL: redis://redis:6379
+      SIDEKIQ_CONCURRENCY: "2"
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    restart: unless-stopped
     volumes:
       - chatwoot_storage:/app/storage
     extra_hosts:
@@ -121,6 +129,7 @@ services:
   waha:
     image: devlikeapro/waha:latest
     container_name: sehatstock-waha
+    restart: unless-stopped
     profiles: ["integrations", "waha"]
     depends_on:
       redis:
@@ -154,9 +163,11 @@ services:
       N8N_PROTOCOL: http
       WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: Asia/Karachi
+      NODE_OPTIONS: "--max-old-space-size=384"
       SEHATSTOCK_API_URL: http://host.docker.internal:5000/api
       WAHA_BASE_URL: http://waha:3000
       CHATWOOT_BASE_URL: http://chatwoot:3000
+    restart: unless-stopped
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n/workflows:/home/node/workflows:ro
