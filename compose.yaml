@@ -27,8 +27,6 @@ services:
         exec docker-entrypoint.sh "$$@"
       - --
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/data/configdb/mongo.key"]
-    ports:
-      - "27017:27017"
     volumes:
       - mongo_data:/data/db
     networks:
@@ -48,8 +46,6 @@ services:
     image: redis:7-alpine
     container_name: sehatstock-redis
     command: ["redis-server", "--appendonly", "yes"]
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:

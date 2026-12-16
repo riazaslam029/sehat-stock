@@ -90,17 +90,13 @@ Runs the full stack (`web`, `api`, `mongo` replica set `rs0`, `redis`, `chatwoot
 git clone https://github.com/riazaslam029/sehat-stock.git
 cd sehat-stock
 
-# 2. Create .env from template
+# 2. Create .env and populate all 10 OpenSSL-generated secrets in one command
 cp .env.example .env
-```
+for k in JWT_SECRET MONGO_PASSWORD MONGO_REPLICA_KEY CHATWOOT_PG_PASSWORD CHATWOOT_SECRET_KEY_BASE WAHA_API_KEY N8N_ENCRYPTION_KEY N8N_WEBHOOK_SECRET WAHA_WEBHOOK_SECRET CHATWOOT_WEBHOOK_SECRET; do
+  v=$(openssl rand -hex 32)
+  awk -v k="$k" -v v="$v" 'BEGIN{FS=OFS="="} $1==k{$2=v}1' .env > .env.tmp && mv .env.tmp .env
+done
 
-Generate a unique secret for each required entry in `.env` using:
-```bash
-openssl rand -hex 32
-```
-Fill in all 10 generated keys (`JWT_SECRET`, `MONGO_PASSWORD`, `MONGO_REPLICA_KEY`, `CHATWOOT_PG_PASSWORD`, `CHATWOOT_SECRET_KEY_BASE`, `WAHA_API_KEY`, `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SECRET`, `WAHA_WEBHOOK_SECRET`, `CHATWOOT_WEBHOOK_SECRET`). Leave the external/post-setup integration keys blank unless you are connecting Chatwoot/Gemini/Meta.
-
-```bash
 # 3. Start the entire stack
 docker compose up -d
 
@@ -110,6 +106,11 @@ docker compose logs -f api
 
 On first boot against an empty MongoDB database, the API automatically runs `ensureDefaultSeed()`—creating the demo pharmacies, staff accounts, customer account, medicines, FEFO batches, and sample prescription order with no extra seed command required.
 
+**What about the 6 keys `openssl` cannot generate?**
+- `CHATWOOT_API_ACCESS_TOKEN`, `CHATWOOT_WEBSITE_TOKEN`, and `CHATWOOT_HMAC_TOKEN` are generated inside Chatwoot's database only after you create an admin account and Website Inbox at `http://localhost:3001`.
+- `GEMINI_API_KEY`, `META_WA_TOKEN`, and `META_WA_PHONE_ID` come from external provider consoles (Google AI Studio / Meta Developer Portal).
+- Leave all 6 blank for evaluation: the entire MERN application (POS, FEFO inventory, storefront, online Rx verification, deterministic AI assistant, and Super Admin) runs without them.
+
 ### Service URLs
 | Service | URL | Notes |
 | :--- | :--- | :--- |
@@ -118,7 +119,8 @@ On first boot against an empty MongoDB database, the API automatically runs `ens
 | **Chatwoot** | `http://localhost:3001` | Support inbox dashboard (`chatwoot` web + `chatwoot-worker`) |
 | **WAHA Dashboard** | `http://localhost:3002` | WhatsApp gateway (user `admin`, password = `WAHA_API_KEY`) |
 | **n8n Workflows** | `http://localhost:5678` | Automation editor (mounts `integrations/n8n/workflows` read-only) |
-| **MongoDB / Redis** | `localhost:27017` / `localhost:6379` | Replica set `rs0` (user `sehatstock_mongo`) & Redis |
+
+*Databases (`mongo`, `redis`, and `chatwoot-postgres`) expose no host ports and communicate strictly inside `sehatstock_net`.*
 
 To stop containers (`-v` also resets database volumes):
 ```bash
@@ -184,15 +186,11 @@ Every integration is pre-wired in `compose.yaml` over `sehatstock_net` and optio
 
 ---
 
-## Production Deployment Considerations
+## Compiled Production Build (Localhost / Course Demo)
 
-The root `compose.yaml` is intentionally tuned for **portable local evaluation** (live bind mounts `./server` and `./client`, `tsx watch`, Vite dev server, published DB ports). Before deploying to production, apply these separate hardening steps:
-
-- **Built Production Images (No Bind Mounts / Dev Servers):** Build multi-stage Dockerfiles compiling `server` (`npm run build` -> `node dist/index.js`, `NODE_ENV=production`) and serving static `client/dist/` assets via Nginx/Caddy or CDN instead of running Vite dev server.
-- **HTTPS & Reverse Proxy:** Terminate TLS (`https://`) at Nginx, Caddy, or Traefik for the app, API, Chatwoot, and n8n webhooks; update `CLIENT_URL`, `FRONTEND_URL`, and `WEBHOOK_URL` to public HTTPS domains.
-- **Database & Network Isolation:** Remove published host ports for `mongo` (`27017`) and `redis` (`6379`) so databases are unreachable outside the private network, enable Redis `--requirepass`, and use MongoDB Atlas or a multi-node replica set with automated backups.
-- **Secrets & Storage:** Use container orchestrator secrets / cloud secret manager instead of `.env` files on disk, and back `UPLOAD_DIR` (prescription uploads) and `chatwoot_storage` with durable encrypted object storage (S3/R2) or backed-up volumes.
-- **WhatsApp Channel:** Switch `WHATSAPP_PROVIDER=meta` (`META_WA_TOKEN`, `META_WA_PHONE_ID`) instead of WAHA `WEBJS` for commercial reliability.
+For compiled production images running on `localhost` instead of bind-mounted dev servers (`tsx watch` + Vite):
+- Compile the backend (`npm --prefix server run build` -> `node dist/index.js`, `NODE_ENV=production`) and frontend (`npm --prefix client run build` -> serve `client/dist/` statically via Nginx proxying `/api` to `http://api:5000`).
+- Databases (`mongo`, `redis`, `chatwoot-postgres`) already stay isolated inside `sehatstock_net` with no host ports exposed.
 
 ---
 
