@@ -25,6 +25,7 @@ import {
 } from "../integrations/chatwoot/chatwootService.js";
 import { getWhatsAppProvider } from "../integrations/waha/wahaService.js";
 import { isN8nConfigured, verifyN8nSignature } from "../integrations/n8n/n8nService.js";
+import { isDatabaseConnected } from "../config/db.js";
 import { AppError } from "../utils/errors.js";
 
 const router = Router();
@@ -67,6 +68,89 @@ router.get("/status", authenticate, requireStaff, async (req: Request, res: Resp
           ],
         },
         recentEvents,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/test-connections", authenticate, requireStaff, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const waProvider = getWhatsAppProvider();
+    const waCheck = await waProvider.checkStatus();
+
+    let cwResult: { connected: boolean; details: string } = {
+      connected: false,
+      details: "CHATWOOT_BASE_URL or CHATWOOT_API_ACCESS_TOKEN not configured yet in .env.",
+    };
+    if (isChatwootConfigured()) {
+      try {
+        const cwRes = await fetch(
+          `${env.CHATWOOT_BASE_URL.replace(/\/$/, "")}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/inboxes`,
+          {
+            headers: { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN },
+            signal: AbortSignal.timeout(3500),
+          }
+        );
+        if (cwRes.ok) {
+          const json = (await cwRes.json()) as { payload?: unknown[] };
+          cwResult = {
+            connected: true,
+            details: `Connected (${(json.payload || []).length} inbox(es) detected).`,
+          };
+        } else {
+          cwResult = { connected: false, details: `HTTP ${cwRes.status} from Chatwoot API` };
+        }
+      } catch (err) {
+        cwResult = {
+          connected: false,
+          details: err instanceof Error ? `Unreachable: ${err.message}` : "Chatwoot unreachable",
+        };
+      }
+    }
+
+    let n8nResult: { connected: boolean; details: string } = {
+      connected: false,
+      details: "N8N_BASE_URL not configured yet in .env.",
+    };
+    if (isN8nConfigured()) {
+      try {
+        const nRes = await fetch(`${env.N8N_BASE_URL.replace(/\/$/, "")}/healthz`, {
+          signal: AbortSignal.timeout(3500),
+        });
+        n8nResult = nRes.ok
+          ? { connected: true, details: `n8n healthy at ${env.N8N_BASE_URL}` }
+          : { connected: false, details: `HTTP ${nRes.status} from n8n /healthz` };
+      } catch (err) {
+        n8nResult = {
+          connected: false,
+          details: err instanceof Error ? `Unreachable: ${err.message}` : "n8n unreachable",
+        };
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        mongodb: {
+          connected: isDatabaseConnected(),
+          details: isDatabaseConnected()
+            ? env.MONGODB_URI
+              ? "Connected to configured MongoDB Atlas / Replica Set"
+              : "Connected to Local Replica Set"
+            : "Database disconnected",
+        },
+        gemini: {
+          connected: Boolean(env.GEMINI_API_KEY),
+          details: env.GEMINI_API_KEY
+            ? "GEMINI_API_KEY configured (Google AI Studio Free Tier ready)"
+            : "Optional key empty — offline clinical search & MongoDB tools active",
+        },
+        chatwoot: cwResult,
+        waha: waCheck,
+        n8n: n8nResult,
+        checkedAt: new Date().toISOString(),
       },
     });
   } catch (err) {

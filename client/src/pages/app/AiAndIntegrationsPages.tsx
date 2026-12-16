@@ -243,6 +243,26 @@ export const IntegrationsPage: React.FC = () => {
   const [replyText, setReplyText] = useState<Record<string, string>>({});
   const [waPhone, setWaPhone] = useState("+92 321 4455667");
   const [waText, setWaText] = useState("Assalam-o-Alaikum from Sehat Stock Pharmacy.");
+  const [probe, setProbe] = useState<any>(null);
+  const [testing, setTesting] = useState(false);
+
+  const testAll = async () => {
+    setTesting(true);
+    try {
+      const res = await apiRequest<{ data: any }>("/integrations/test-connections", { method: "POST" });
+      setProbe(res.data);
+      showToast("Live integration diagnostics updated!", "success");
+    } catch (err: any) {
+      showToast(err.message || "Diagnostics failed", "error");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const copyText = (val: string, label: string) => {
+    navigator.clipboard?.writeText(val);
+    showToast(`Copied ${label}`, "success");
+  };
 
   const load = () => {
     Promise.all([
@@ -290,7 +310,53 @@ export const IntegrationsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <h1 className="admin-title">Chatwoot · WAHA WhatsApp · n8n Workflows</h1>
+      <div className="admin-header-row">
+        <div>
+          <h1 className="admin-title">Chatwoot · WAHA WhatsApp · n8n · MongoDB</h1>
+          <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
+            Run live connectivity diagnostics across MongoDB, Chatwoot, WAHA WhatsApp, n8n workflows, and Gemini AI.
+          </p>
+        </div>
+        <button type="button" disabled={testing} onClick={testAll} className="saas-btn saas-btn-tomato">
+          {testing ? "Testing..." : "Test All Connections"}
+        </button>
+      </div>
+
+      {probe && (
+        <div className="panel-card space-y-3">
+          <div className="flex justify-between items-center">
+            <h2 className="panel-title m-0">Live Connection Diagnostics</h2>
+            <span className="text-xs" style={{ color: "var(--muted)" }}>
+              Checked {new Date(probe.checkedAt).toLocaleTimeString("en-PK")}
+            </span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            {[
+              { name: "MongoDB", item: probe.mongodb },
+              { name: "Chatwoot", item: probe.chatwoot },
+              { name: "WAHA WhatsApp", item: probe.waha },
+              { name: "n8n Automation", item: probe.n8n },
+              { name: "Gemini AI", item: probe.gemini },
+            ].map((svc) => (
+              <div
+                key={svc.name}
+                className="p-3 rounded-xl border space-y-1.5"
+                style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}
+              >
+                <div className="flex justify-between items-center gap-1">
+                  <strong>{svc.name}</strong>
+                  <span className={`badge ${svc.item?.connected ? "badge-sage" : "badge-pink"}`}>
+                    {svc.item?.connected ? "LIVE" : "STANDBY"}
+                  </span>
+                </div>
+                <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  {svc.item?.details}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {status && (
         <div className="kpi-grid">
@@ -332,6 +398,44 @@ export const IntegrationsPage: React.FC = () => {
           <textarea className="mini-input h-20 py-2" value={waText} onChange={(e) => setWaText(e.target.value)} required />
           <button type="submit" className="saas-btn saas-btn-tomato">Send WhatsApp Test</button>
         </form>
+      </div>
+
+      <div className="panel-card space-y-3">
+        <div className="flex justify-between items-center flex-wrap gap-2">
+          <h2 className="panel-title m-0">Free Stack Webhook URLs &amp; Quick Setup</h2>
+          <button
+            type="button"
+            className="saas-btn saas-btn-outline"
+            style={{ height: 30 }}
+            onClick={() => copyText("npm run integrations:up", "Docker startup command")}
+          >
+            Copy: npm run integrations:up
+          </button>
+        </div>
+        <div className="grid md:grid-cols-3 gap-3 text-xs">
+          {[
+            { label: "Chatwoot Webhook URL", url: "http://host.docker.internal:5000/api/integrations/chatwoot/webhook" },
+            { label: "WAHA Webhook URL", url: "http://host.docker.internal:5000/api/integrations/waha/webhook" },
+            { label: "n8n Base API URL", url: "http://host.docker.internal:5000/api" },
+          ].map((w) => (
+            <div
+              key={w.label}
+              className="p-3 rounded-xl border space-y-1.5"
+              style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}
+            >
+              <div className="font-bold">{w.label}</div>
+              <code className="block text-[11px] break-all">{w.url}</code>
+              <button
+                type="button"
+                className="text-[11px] font-bold hover:underline"
+                style={{ color: "var(--accent)" }}
+                onClick={() => copyText(w.url, w.label)}
+              >
+                Copy URL →
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="panel-card space-y-3">

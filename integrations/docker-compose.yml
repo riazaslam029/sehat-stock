@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   mongo:
     image: mongo:7.0
@@ -23,6 +21,11 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   chatwoot-postgres:
     image: pgvector/pgvector:pg15
@@ -31,44 +34,113 @@ services:
     environment:
       POSTGRES_DB: chatwoot_production
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-change_me_pg_password}
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
     volumes:
       - chatwoot_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatwoot_production"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  chatwoot-prepare:
+    image: chatwoot/chatwoot:latest
+    container_name: sehatstock-chatwoot-prepare
+    profiles: ["integrations", "chatwoot"]
+    depends_on:
+      chatwoot-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
+      FRONTEND_URL: http://localhost:3001
+      POSTGRES_HOST: chatwoot-postgres
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
+      REDIS_URL: redis://redis:6379
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "db:chatwoot_prepare"]
+    restart: "no"
 
   chatwoot:
     image: chatwoot/chatwoot:latest
     container_name: sehatstock-chatwoot
     profiles: ["integrations", "chatwoot"]
     depends_on:
-      - chatwoot-postgres
-      - redis
+      chatwoot-prepare:
+        condition: service_completed_successfully
+      chatwoot-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "3001:3000"
     environment:
       RAILS_ENV: production
-      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-replace_with_64_char_secret}
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
       FRONTEND_URL: http://localhost:3001
       POSTGRES_HOST: chatwoot-postgres
       POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-change_me_pg_password}
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
       REDIS_URL: redis://redis:6379
+    entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    volumes:
+      - chatwoot_storage:/app/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  chatwoot-worker:
+    image: chatwoot/chatwoot:latest
+    container_name: sehatstock-chatwoot-worker
+    profiles: ["integrations", "chatwoot"]
+    depends_on:
+      chatwoot-prepare:
+        condition: service_completed_successfully
+      chatwoot-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-sehatstock_replace_with_64_char_hex_secret_key_for_chatwoot_rails_app}
+      FRONTEND_URL: http://localhost:3001
+      POSTGRES_HOST: chatwoot-postgres
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:-sehatstock_cw_pg_2026}
+      REDIS_URL: redis://redis:6379
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    volumes:
+      - chatwoot_storage:/app/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   waha:
     image: devlikeapro/waha:latest
     container_name: sehatstock-waha
     profiles: ["integrations", "waha"]
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     ports:
       - "3002:3000"
     environment:
-      WAHA_API_KEY: ${WAHA_API_KEY:-change_me_waha_api_key}
+      WAHA_API_KEY: ${WAHA_API_KEY:-sehatstock_waha_local_key_2026}
       WAHA_DASHBOARD_ENABLED: "true"
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY:-sehatstock_waha_local_key_2026}
       WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WHATSAPP_START_SESSION: default
+      WHATSAPP_HOOK_URL: http://host.docker.internal:5000/api/integrations/waha/webhook
+      WHATSAPP_HOOK_EVENTS: message,session.status
       WAHA_CHATWOOT_URL: http://chatwoot:3000
     volumes:
       - waha_sessions:/app/.sessions
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   n8n:
     image: n8nio/n8n:latest
@@ -83,13 +155,18 @@ services:
       WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: Asia/Karachi
       SEHATSTOCK_API_URL: http://host.docker.internal:5000/api
+      WAHA_BASE_URL: http://waha:3000
+      CHATWOOT_BASE_URL: http://chatwoot:3000
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n/workflows:/home/node/workflows:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   mongo_data:
   redis_data:
   chatwoot_pg:
+  chatwoot_storage:
   waha_sessions:
   n8n_data:
