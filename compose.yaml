@@ -1,7 +1,8 @@
 # ==============================================================================
-# SEHAT STOCK — PORTABLE FULL-STACK COMPOSE CONFIGURATION (compose.yaml)
-# Non-secret defaults & internal URLs live here; only secrets live in .env
-# Usage: docker compose up -d   (or: podman compose up -d)
+# SEHAT STOCK — FULL-STACK COMPOSE CONFIGURATION (compose.yaml)
+# All non-secret config, DB usernames, and internal URLs live in this file.
+# Secrets use ${VAR} interpolation from .env (see .env.example).
+# Usage: docker compose up -d
 # ==============================================================================
 
 x-chatwoot-env: &chatwoot_env
@@ -9,19 +10,19 @@ x-chatwoot-env: &chatwoot_env
   FRONTEND_URL: http://localhost:3001
   POSTGRES_HOST: chatwoot-postgres
   POSTGRES_DATABASE: chatwoot_production
-  POSTGRES_USERNAME: ${CHATWOOT_PG_USER:?Set CHATWOOT_PG_USER in .env}
-  POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:?Set CHATWOOT_PG_PASSWORD in .env}
-  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379
-  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?Set CHATWOOT_SECRET_KEY_BASE in .env}
+  POSTGRES_USERNAME: sehatstock_cw
+  POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD}
+  REDIS_URL: redis://redis:6379
+  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
 
 services:
   mongo:
     image: mongo:7.0
     container_name: sehatstock-mongo
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
-      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:?Set MONGO_REPLICA_KEY in .env}
+      MONGO_INITDB_ROOT_USERNAME: sehatstock_mongo
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY}
     entrypoint:
       - /bin/sh
       - -c
@@ -53,9 +54,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sehatstock-redis
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
     volumes:
@@ -63,7 +62,7 @@ services:
     networks:
       - sehatstock_net
     healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -74,14 +73,14 @@ services:
     container_name: sehatstock-chatwoot-pg
     environment:
       POSTGRES_DB: chatwoot_production
-      POSTGRES_USER: ${CHATWOOT_PG_USER:?Set CHATWOOT_PG_USER in .env}
-      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD:?Set CHATWOOT_PG_PASSWORD in .env}
+      POSTGRES_USER: sehatstock_cw
+      POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD}
     volumes:
       - chatwoot_pg:/var/lib/postgresql/data
     networks:
       - sehatstock_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -U sehatstock_cw -d chatwoot_production"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -157,10 +156,10 @@ services:
     ports:
       - "3002:3000"
     environment:
-      WAHA_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
+      WAHA_API_KEY: ${WAHA_API_KEY}
       WAHA_DASHBOARD_ENABLED: "true"
       WAHA_DASHBOARD_USERNAME: admin
-      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY}
       WHATSAPP_DEFAULT_ENGINE: WEBJS
       WHATSAPP_START_SESSION: default
       WHATSAPP_HOOK_URL: http://api:5000/api/integrations/waha/webhook
@@ -187,7 +186,7 @@ services:
       SEHATSTOCK_API_URL: http://api:5000/api
       WAHA_BASE_URL: http://waha:3000
       CHATWOOT_BASE_URL: http://chatwoot:3000
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./integrations/n8n/workflows:/home/node/workflows:ro
@@ -205,7 +204,6 @@ services:
     ports:
       - "5000:5000"
     environment:
-      # --- Non-secret runtime & internal service wiring ---
       NODE_ENV: development
       PORT: "5000"
       CLIENT_URL: http://localhost:5173
@@ -222,24 +220,18 @@ services:
       N8N_ORDER_WEBHOOK_PATH: /webhook/sehatstock-order-created
       N8N_RESTOCK_WEBHOOK_PATH: /webhook/sehatstock-restock-draft
       N8N_SUPPORT_WEBHOOK_PATH: /webhook/sehatstock-chatwoot-support
-
-      # --- Assembled DB URL (no hand-crafted connection string needed in .env) ---
-      MONGODB_URI: mongodb://${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo:27017/sehatstock?authSource=admin&replicaSet=rs0
-
-      # --- Required Secrets (from .env) ---
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      WAHA_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
-
-      # --- Optional Integration Secrets (from .env once provisioned) ---
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      CHATWOOT_API_ACCESS_TOKEN: ${CHATWOOT_API_ACCESS_TOKEN:-}
-      CHATWOOT_WEBSITE_TOKEN: ${CHATWOOT_WEBSITE_TOKEN:-}
-      CHATWOOT_HMAC_TOKEN: ${CHATWOOT_HMAC_TOKEN:-}
-      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:-}
-      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:-}
-      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
-      META_WA_TOKEN: ${META_WA_TOKEN:-}
-      META_WA_PHONE_ID: ${META_WA_PHONE_ID:-}
+      MONGODB_URI: mongodb://sehatstock_mongo:${MONGO_PASSWORD}@mongo:27017/sehatstock?authSource=admin&replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET}
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      CHATWOOT_API_ACCESS_TOKEN: ${CHATWOOT_API_ACCESS_TOKEN}
+      CHATWOOT_WEBSITE_TOKEN: ${CHATWOOT_WEBSITE_TOKEN}
+      CHATWOOT_HMAC_TOKEN: ${CHATWOOT_HMAC_TOKEN}
+      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET}
+      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET}
+      META_WA_TOKEN: ${META_WA_TOKEN}
+      META_WA_PHONE_ID: ${META_WA_PHONE_ID}
     volumes:
       - ./server:/app/server
       - server_node_modules:/app/server/node_modules
