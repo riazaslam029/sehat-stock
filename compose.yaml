@@ -175,6 +175,7 @@ services:
       SEHATSTOCK_API_URL: http://api:5000/api
       WAHA_BASE_URL: http://waha:3000
       CHATWOOT_BASE_URL: http://chatwoot:3000
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
     volumes:
       - n8n_data:/home/node/.n8n
