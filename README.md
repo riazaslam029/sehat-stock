@@ -76,71 +76,131 @@ Every pharmacy business operates under an isolated `tenantId` resolved strictly 
 
 ---
 
-## Quick Start (Evaluator / Docker Compose — Recommended)
+## How to Install & Use on Another System (Teacher / Evaluator Guide)
 
-Runs the full stack (`web`, `api`, `mongo` replica set `rs0`, `redis`, `chatwoot-postgres`, `chatwoot`, `chatwoot-worker`, `waha`, `n8n`) over an isolated Docker bridge network (`sehatstock_net`).
+Runs the entire stack (`web`, `api`, `mongo` replica set `rs0`, `redis`, `chatwoot-postgres`, `chatwoot`, `chatwoot-worker`, `waha`, `n8n`) inside an isolated Docker bridge network (`sehatstock_net`).
 
-### Prerequisites
-- Docker Engine + Docker Compose v2 (on Windows, use Docker Engine inside WSL2 Ubuntu or Linux; on macOS/Linux, standard Docker/OrbStack/Colima works)
-- `openssl` (for generating secrets)
+### 1. System Prerequisites
+- **Docker Engine + Docker Compose v2**
+  - **Windows 10/11:** Install WSL2 Ubuntu (`wsl --install -d Ubuntu`) and install Docker inside Ubuntu (`sudo apt update && sudo apt install -y docker.io docker-compose-v2 && sudo systemctl enable --now docker && sudo usermod -aG docker $USER`), or use Docker Engine / Podman / Docker Desktop.
+  - **macOS / Linux:** Standard Docker Engine, Docker Desktop, OrbStack, or Colima.
+- **Git** (`git`) and **OpenSSL** (`openssl`, only needed if generating a fresh `.env` instead of using the provided `.env`).
 
-### Steps
+---
+
+### 2. Installation Steps on the Evaluator's Machine
+
 ```bash
-# 1. Clone the repository
+# Step 1: Clone the repository
 git clone https://github.com/riazaslam029/sehat-stock.git
 cd sehat-stock
+```
 
-# 2. Create .env and populate all 10 OpenSSL-generated secrets in one command
-cp .env.example .env
-for k in JWT_SECRET MONGO_PASSWORD MONGO_REPLICA_KEY CHATWOOT_PG_PASSWORD CHATWOOT_SECRET_KEY_BASE WAHA_API_KEY N8N_ENCRYPTION_KEY N8N_WEBHOOK_SECRET WAHA_WEBHOOK_SECRET CHATWOOT_WEBHOOK_SECRET; do
-  v=$(openssl rand -hex 32)
-  awk -v k="$k" -v v="$v" 'BEGIN{FS=OFS="="} $1==k{$2=v}1' .env > .env.tmp && mv .env.tmp .env
-done
+**Step 2: Add `.env` in the project root (`sehat-stock/.env`)**
+- **Option A — Using the `.env` file sent by email:** Copy the received `.env` file directly into the cloned `sehat-stock/` root folder (next to `compose.yaml`).
+- **Option B — Generating a fresh `.env` from template:**
+  ```bash
+  cp .env.example .env
+  for k in JWT_SECRET MONGO_PASSWORD MONGO_REPLICA_KEY CHATWOOT_PG_PASSWORD CHATWOOT_SECRET_KEY_BASE WAHA_API_KEY N8N_ENCRYPTION_KEY N8N_WEBHOOK_SECRET WAHA_WEBHOOK_SECRET CHATWOOT_WEBHOOK_SECRET; do
+    v=$(openssl rand -hex 32)
+    awk -v k="$k" -v v="$v" 'BEGIN{FS=OFS="="} $1==k{$2=v}1' .env > .env.tmp && mv .env.tmp .env
+  done
+  ```
 
-# 3. Start the entire stack
+```bash
+# Step 3: Start all 10 containers
 docker compose up -d
 
-# 4. Watch startup logs until api shows it is listening on port 5000
+# Step 4: Wait until Express API logs show seeding & port 5000 ready (Ctrl+C to exit logs)
 docker compose logs -f api
 ```
 
-On first boot against an empty MongoDB database, the API automatically runs `ensureDefaultSeed()`—creating the demo pharmacies, staff accounts, customer account, medicines, FEFO batches, and sample prescription order with no extra seed command required.
+> **Windows WSL2 Tip:** Keep an **Ubuntu** terminal window open (minimized in the taskbar) while evaluating in Chrome so Windows does not suspend idle WSL2 containers.
+>
+> **Important Note on Fresh Machines:** `ensureDefaultSeed()` runs **automatically** on first startup against MongoDB (`mongo_data`), so all 2 demo pharmacies, 7 user accounts, medicines, FEFO batches, sales history, and sample Rx order work immediately with **zero extra commands**. However, Chatwoot (`chatwoot_pg`), WAHA (`waha_sessions`), and n8n (`n8n_data`) store their own state in machine-local Docker volumes—follow **Section 5** below if you also want to test live Chatwoot chat, WhatsApp QR delivery, and automated n8n replies on a new PC.
 
-**What about the 6 keys `openssl` cannot generate?**
-- `CHATWOOT_API_ACCESS_TOKEN`, `CHATWOOT_WEBSITE_TOKEN`, and `CHATWOOT_HMAC_TOKEN` are generated inside Chatwoot's database only after you create an admin account and Website Inbox at `http://localhost:3001`.
-- `GEMINI_API_KEY`, `META_WA_TOKEN`, and `META_WA_PHONE_ID` come from external provider consoles (Google AI Studio / Meta Developer Portal).
-- Leave all 6 blank for evaluation: the entire MERN application (POS, FEFO inventory, storefront, online Rx verification, deterministic AI assistant, and Super Admin) runs without them.
+---
 
-### Service URLs
+### 3. Service URLs
 | Service | URL | Notes |
 | :--- | :--- | :--- |
 | **Web App (Frontend)** | `http://localhost:5173` | React + Vite portal, storefronts, POS & Super Admin |
-| **Express API** | `http://localhost:5000` | REST backend (`/api/*`) |
+| **Express API** | `http://localhost:5000` | REST backend (`/api/health` -> `200`) |
 | **Chatwoot** | `http://localhost:3001` | Support inbox dashboard (`chatwoot` web + `chatwoot-worker`) |
-| **WAHA Dashboard** | `http://localhost:3002` | WhatsApp gateway (user `admin`, password = `WAHA_API_KEY`) |
-| **n8n Workflows** | `http://localhost:5678` | Automation editor (mounts `integrations/n8n/workflows` read-only) |
+| **WAHA Dashboard** | `http://localhost:3002/dashboard` | WhatsApp gateway (user `admin`, password = `WAHA_API_KEY` in `.env`) |
+| **n8n Workflows** | `http://localhost:5678` | Automation editor (workflow files in `integrations/n8n/workflows/`) |
 
 *Databases (`mongo`, `redis`, and `chatwoot-postgres`) expose no host ports and communicate strictly inside `sehatstock_net`.*
 
-To stop containers (`-v` also resets database volumes):
+To stop containers (`-v` also resets all local database volumes):
 ```bash
 docker compose down
 ```
 
 ---
 
+### 4. Step-by-Step Feature Walkthrough (How to Use & Grade Every Module)
+
+1. **Public SaaS Site & Pharmacy Storefront**
+   - Open `http://localhost:5173/` and check **Features**, **Solutions**, **Pricing**, **About**, and **Contact**.
+   - Click **Pharmacy Storefronts** (`/stores`) -> open **Central Health Pharmacy** (`http://localhost:5173/store/central-health-pharmacy`). Search medicines (e.g. `Panadol`, `Brufen`, `Augmentin`) and filter categories.
+2. **Customer Portal, Rx Upload & Live Checkout**
+   - Open `http://localhost:5173/customer/login` -> click **Demo Customer** (`customer@sehatstock.pk` / `demo1234`) -> lands on `/portal` (active orders, saved addresses, uploaded prescriptions, support tickets).
+   - Add an OTC item from `/store/central-health-pharmacy` -> proceed to Checkout -> place a **Cash on Delivery** order -> verify it appears immediately in `/portal`. *(Rx-only medicines require uploading a prescription file and stay blocked until a pharmacist approves it.)*
+3. **Pharmacist Online Order & Prescription Verification**
+   - Sign in at `http://localhost:5173/login` -> click **Pharmacist** (`pharmacist@sehatstock.pk` / `demo1234`) -> opens `/app/orders`.
+   - Click **Inspect Rx File** to view the private prescription inside the inline modal, then click **`Approve Rx & Confirm Order (FEFO)`** to approve the Rx, deduct earliest non-expired FEFO batches atomically, generate the invoice, and trigger an n8n order update.
+4. **Counter POS Terminal & Inventory (`owner@sehatstock.pk` / `cashier@sehatstock.pk`)**
+   - Open `/app/pos`: scan/search a medicine (`Disprin`, `Panadol`), test discount presets (`2%` allowed vs `15%` requiring Owner password override), complete a sale, and open the **80mm thermal receipt**.
+   - Inspect `/app/inventory` (FEFO batch codes & 30-day expiry alerts), `/app/purchases` (GRN receiving), `/app/suppliers`, and `/app/returns` (traceable invoice lookup & batch stock restoration).
+5. **AI Assistant, Semantic Search & Owner Restock Approval**
+   - `/app/ai-assistant`: ask `"Which medicines are low on stock?"` -> executes read-only MongoDB tools and cites the tool & records.
+   - `/app/ai-search`: test formulation/indication search (`/store` blocks Rx recommendations for customers).
+   - `/app/automation`: scan 30-day sales velocity to generate a draft Purchase Order; verify **Only Owner** (`owner@sehatstock.pk`) can approve financial POs (staff cannot).
+6. **Multi-Tenant Platform Super Admin**
+   - Sign in at `http://localhost:5173/login` -> **Platform Super Admin** (`superadmin@sehatstock.pk` / `admin123`) -> `/super-admin`: inspect registered pharmacy tenants, activation/suspension toggles, PKR SaaS plans, and audit logs.
+   - Also check `http://localhost:5173/app/integrations` (as Owner) -> click **`Test All Connections`**.
+
+---
+
+### 5. Fresh-Machine Setup for Chatwoot, WAHA WhatsApp & n8n Automations
+
+Core MERN evaluation works without external tokens. To also activate live Chatwoot chat, WhatsApp messages, and n8n automations on a brand-new machine:
+
+1. **Chatwoot (`http://localhost:3001`):**
+   - Complete the 1-minute onboarding form (`http://localhost:3001/app/accounts/1/onboarding`), create a **Website Inbox** (`Settings -> Inboxes -> Add Inbox -> Website`, domain `http://localhost:5173`).
+   - From that inbox's **Settings -> Script** toggle, copy `websiteToken` -> `CHATWOOT_WEBSITE_TOKEN` in `.env`; from **Configuration -> Identity Validation**, copy `Secret Key` -> `CHATWOOT_HMAC_TOKEN` in `.env`.
+   - From **Profile Settings** (bottom-left initials), copy **Access Token** -> `CHATWOOT_API_ACCESS_TOKEN` in `.env`.
+   - Under **Settings -> Integrations -> Webhooks**, add:
+     - **Webhook #1 (API sync):** `http://api.sehatstock.local:5000/api/integrations/chatwoot/webhook` (events: `conversation_created`, `conversation_status_changed`, `conversation_updated`, `message_created`) -> copy its generated webhook secret into `CHATWOOT_WEBHOOK_SECRET` in `.env`.
+     - **Webhook #2 (AI Auto-Reply via n8n):** `http://n8n.sehatstock.local:5678/webhook/sehatstock-chatwoot-support` (event: `message_created`).
+   - Reload API so new tokens take effect: `docker compose up -d api`.
+2. **WAHA WhatsApp (`http://localhost:3002/dashboard`):**
+   - Sign in with username `admin` and password = `WAHA_API_KEY` from `.env`.
+   - Open **Sessions -> `default`**, click the **QR** icon, and scan with WhatsApp (**Linked Devices**) until status turns green **`WORKING`**.
+   - WAHA automatically posts events to `http://api:5000/api/integrations/waha/webhook`.
+3. **n8n Workflows (`http://localhost:5678`):**
+   - Create your local n8n owner login -> open **Credentials** (`http://localhost:5678/home/credentials`) and create **Header Auth** credentials:
+     - `WAHA Auth` -> Name: `X-Api-Key`, Value: `<WAHA_API_KEY>`
+     - `Chatwoot Auth` -> Name: `api_access_token`, Value: `<CHATWOOT_API_ACCESS_TOKEN>`
+     - `SehatStock n8n Secret` -> Name: `x-n8n-secret`, Value: `<N8N_WEBHOOK_SECRET>`
+     - *(Optional for scheduled B & C cron jobs)* `Owner API Auth` -> Name: `Authorization`, Value: `Bearer <owner-jwt-from-/api/auth/login>`
+   - Import **each** of the 5 `.json` files in `integrations/n8n/workflows/` into **its own separate workflow** (**`+ -> Workflow -> ... -> Import from File`**), assign the matching credential on each HTTP Request node (and set your WhatsApp `<digits>@c.us` on Workflows C & E), save (`Ctrl+S`), and click **`Publish`**.
+
+---
+
 ## Alternative: Local Host Dev (Without Docker)
 
-If you only want to evaluate the MERN application without Chatwoot/WAHA/n8n containers:
+If you want to run only the Node + React MERN app directly on your machine without Docker:
 
 ```bash
 npm run install:all
-cp .env.example .env   # set at least JWT_SECRET; leave DB blank for in-memory MongoMemoryReplSet
+cp .env.example .env   # set JWT_SECRET; keep MONGODB_URI blank + USE_IN_MEMORY_MONGO=true
 npm run seed
 npm run dev
 ```
 
-> Leaving `MONGODB_URI` unset with `USE_IN_MEMORY_MONGO=true` boots an in-memory MongoDB Replica Set (`MongoMemoryReplSet`) with full ACID transaction support.
+> Leaving `MONGODB_URI` blank with `USE_IN_MEMORY_MONGO=true` boots an in-memory MongoDB Replica Set (`MongoMemoryReplSet`) with full ACID transaction support.
 
 ---
 
@@ -159,30 +219,6 @@ npm run dev
 | **Customer** | `customer@sehatstock.pk` | `demo1234` | `/portal` |
 
 *Secondary isolation tenant (`Al-Shifa Care Pharmacy`): `owner@alshifa.pk` / `demo1234` (`/store/al-shifa-pharmacy`).*
-
----
-
-## Configuring Integrations (Chatwoot + WAHA + n8n + Gemini)
-
-Every integration is pre-wired in `compose.yaml` over `sehatstock_net` and optional for core POS/portal testing. Detailed guides live in [`docs/CHATWOOT_SETUP.md`](docs/CHATWOOT_SETUP.md), [`docs/WAHA_SETUP.md`](docs/WAHA_SETUP.md), and [`docs/N8N_SETUP.md`](docs/N8N_SETUP.md).
-
-1. **Chatwoot (`http://localhost:3001`):**
-   - Complete onboarding and create a **Website Inbox** (`Settings -> Inboxes`).
-   - Add Webhook (`Settings -> Integrations -> Webhooks`): `http://api.sehatstock.local:5000/api/integrations/chatwoot/webhook`.
-   - Copy Website Token (`CHATWOOT_WEBSITE_TOKEN`), HMAC Token (`CHATWOOT_HMAC_TOKEN`), and User Profile API Token (`CHATWOOT_API_ACCESS_TOKEN`) into `.env`.
-2. **WAHA WhatsApp (`http://localhost:3002`):**
-   - Sign in (`admin` / your `WAHA_API_KEY`), start session `default`, and scan the QR code under WhatsApp **Linked Devices**.
-   - WAHA is pre-configured with `WAHA_CHATWOOT_URL=http://chatwoot:3000` and webhook target `http://api:5000/api/integrations/waha/webhook`.
-3. **n8n Workflows (`http://localhost:5678`):**
-   - Import the 5 JSON files mounted inside the container at `/home/node/workflows` (from `integrations/n8n/workflows/`):
-     - `workflow-a-order-notifications.json`
-     - `workflow-b-stock-expiry-monitoring.json`
-     - `workflow-c-daily-pharmacy-summary.json`
-     - `workflow-d-ai-customer-support.json`
-     - `workflow-e-restock-approval.json`
-   - Configure Header Auth using `N8N_WEBHOOK_SECRET` and activate the workflows.
-4. **(Optional) Google Gemini AI:** Set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/) in `.env`.
-5. Recreate `api` to pick up new `.env` tokens (`docker compose up -d api`), open **`/app/integrations`**, and click **`Test All Connections`**.
 
 ---
 
