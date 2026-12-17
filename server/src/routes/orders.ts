@@ -17,7 +17,7 @@ import { authenticate, requirePermission, requireStaff } from "../middleware/aut
 import { validateBody } from "../middleware/errorHandler.js";
 import { AppError, runInTransaction } from "../utils/errors.js";
 import { recordAuditLog } from "../services/auditService.js";
-import { dispatchOrderNotification } from "../integrations/n8n/n8nService.js";
+import { notifyCustomerOrderEvent } from "../integrations/orderNotificationService.js";
 
 const router = Router();
 router.use(authenticate, requireStaff);
@@ -260,7 +260,7 @@ router.patch(
         metadata: { orderId: updated._id.toString(), status },
       });
 
-      dispatchOrderNotification(req.tenantId!, updated.toObject() as unknown as Record<string, unknown>).catch(() => {});
+      notifyCustomerOrderEvent(req.tenantId!, updated, { note, riderName, riderPhone }).catch(() => {});
 
       res.json({ success: true, data: updated });
     } catch (err) {
@@ -385,7 +385,7 @@ router.post(
         details: { reviewNotes },
       });
 
-      dispatchOrderNotification(req.tenantId!, result.toObject() as unknown as Record<string, unknown>).catch(() => {});
+      notifyCustomerOrderEvent(req.tenantId!, result, { note: reviewNotes }).catch(() => {});
       res.json({ success: true, data: result });
     } catch (err) {
       next(err);

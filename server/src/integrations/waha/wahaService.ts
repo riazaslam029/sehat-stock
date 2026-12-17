@@ -16,7 +16,7 @@ export interface WhatsAppProvider {
   checkStatus(): Promise<{ connected: boolean; provider: string; details: string }>;
 }
 
-function normalizePkChatId(phone: string): string {
+export function normalizePkChatId(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   const normalized = digits.startsWith("0") ? `92${digits.slice(1)}` : digits;
   return `${normalized}@c.us`;

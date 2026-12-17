@@ -143,9 +143,14 @@ export const PharmacyStorefrontPage: React.FC = () => {
       showToast("This medicine is currently out of stock at the selected branch.", "error");
       return;
     }
+    const existing = cart.find((i) => i.medicineId === med._id);
+    if (existing && typeof med.totalStock === "number" && existing.quantity >= med.totalStock) {
+      showToast(`Only ${med.totalStock} unit(s) available at the selected branch.`, "error");
+      return;
+    }
     setCart((prev) => {
-      const existing = prev.find((i) => i.medicineId === med._id);
-      if (existing) {
+      const match = prev.find((i) => i.medicineId === med._id);
+      if (match) {
         return prev.map((i) => (i.medicineId === med._id ? { ...i, quantity: i.quantity + 1 } : i));
       }
       return [
@@ -207,6 +212,9 @@ export const PharmacyStorefrontPage: React.FC = () => {
     }
     if (needsRx && !prescriptionId) {
       return showToast("Upload a prescription first for Rx-only medicines.", "error");
+    }
+    if (fulfillmentType === "DELIVERY" && (!address.recipientName.trim() || !address.phone.trim() || !address.street.trim())) {
+      return showToast("Enter recipient name, phone number, and street address for delivery.", "error");
     }
 
     setSubmitting(true);

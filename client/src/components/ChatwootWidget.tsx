@@ -41,7 +41,9 @@ export const ChatwootWidget: React.FC<{ pharmacySlug?: string }> = ({ pharmacySl
 
         const existingScript = document.getElementById("chatwoot-sdk-script");
         const initSdk = () => {
-          window.chatwootSDK?.run({ websiteToken, baseUrl });
+          if (!window.$chatwoot) {
+            window.chatwootSDK?.run({ websiteToken, baseUrl });
+          }
           if (user?.actorType === "CUSTOMER" && window.$chatwoot) {
             window.$chatwoot.setUser(identifier, {
               email: user.email,

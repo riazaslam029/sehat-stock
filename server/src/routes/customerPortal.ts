@@ -18,7 +18,7 @@ import { authenticate, requireCustomer } from "../middleware/auth.js";
 import { validateBody } from "../middleware/errorHandler.js";
 import { prescriptionUpload } from "../middleware/upload.js";
 import { AppError, runInTransaction } from "../utils/errors.js";
-import { dispatchOrderNotification } from "../integrations/n8n/n8nService.js";
+import { notifyCustomerOrderEvent } from "../integrations/orderNotificationService.js";
 
 const router = Router();
 router.use(authenticate, requireCustomer);
@@ -407,8 +407,8 @@ router.post("/orders", validateBody(placeOrderSchema), async (req: Request, res:
       metadata: { orderId: created.order._id.toString() },
     });
 
-    // Dispatch async n8n Order Created event (non-blocking)
-    dispatchOrderNotification(req.tenantId!, created.order.toObject() as unknown as Record<string, unknown>).catch(() => {});
+    // Dispatch WhatsApp/n8n order confirmation event (non-blocking)
+    notifyCustomerOrderEvent(req.tenantId!, created.order).catch(() => {});
 
     res.status(201).json({ success: true, data: created });
   } catch (err) {
@@ -461,6 +461,7 @@ router.post("/orders/:id/cancel", async (req: Request, res: Response, next: Next
       timestamp: new Date(),
     });
     await order.save();
+    notifyCustomerOrderEvent(req.tenantId!, order, { note: req.body?.reason || "Cancelled by customer" }).catch(() => {});
     res.json({ success: true, data: order });
   } catch (err) {
     next(err);
@@ -478,6 +479,18 @@ router.get("/notifications", async (req: Request, res: Response, next: NextFunct
       .limit(30)
       .lean();
     res.json({ success: true, data: items });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/notifications/read-all", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await Notification.updateMany(
+      { tenantId: req.tenantId!, recipientType: "CUSTOMER", recipientId: req.auth!.id, isRead: false },
+      { $set: { isRead: true } }
+    );
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

@@ -142,16 +142,30 @@ export const CustomerPortalPage: React.FC = () => {
 
         {/* Tabs */}
         <div className="flex gap-2 flex-wrap">
-          {(["orders", "prescriptions", "addresses", "support", "notifications", "profile"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={`cat-pill uppercase ${tab === t ? "active" : ""}`}
-            >
-              {t}
-            </button>
-          ))}
+          {(["orders", "prescriptions", "addresses", "support", "notifications", "profile"] as const).map((t) => {
+            const unreadCount = t === "notifications" ? notifications.filter((n) => !n.isRead).length : 0;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setTab(t);
+                  if (t === "notifications" && unreadCount > 0) {
+                    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                    apiRequest("/customer/notifications/read-all", { method: "PATCH" }).catch(() => {});
+                  }
+                }}
+                className={`cat-pill uppercase ${tab === t ? "active" : ""}`}
+              >
+                {t}
+                {unreadCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#e11d48] text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {tab === "orders" && (

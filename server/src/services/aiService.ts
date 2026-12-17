@@ -628,22 +628,13 @@ export async function generateCustomerSupportReply(
   const cleanMsg = (message || "").trim();
   const lower = cleanMsg.toLowerCase();
 
-  if (!cleanMsg || SUPPORT_ESCALATION_TERMS.some((t) => lower.includes(t))) {
-    return {
-      escalate: true,
-      source: "CLINICAL_SAFETY_GUARD",
-      reply:
-        "I am connecting you directly with a licensed Sehat Stock pharmacist/human agent for clinical guidance. If this is a medical emergency, please seek urgent medical attention immediately.",
-    };
-  }
-
   const cleanSlug = (tenantSlug || "central-health-pharmacy").toLowerCase().trim();
   const pharm =
     (await Pharmacy.findOne({ slug: cleanSlug })
-      .select("tenantId name slug phone address city businessHours deliveryFee freeDeliveryThreshold")
+      .select("tenantId name slug email phone address city businessHours deliveryFee freeDeliveryThreshold tagline")
       .lean()) ||
     (await Pharmacy.findOne({})
-      .select("tenantId name slug phone address city businessHours deliveryFee freeDeliveryThreshold")
+      .select("tenantId name slug email phone address city businessHours deliveryFee freeDeliveryThreshold tagline")
       .lean());
 
   if (!pharm) {
@@ -651,10 +642,13 @@ export async function generateCustomerSupportReply(
   }
 
   const now = new Date();
-  const [meds, batches] = await Promise.all([
+  const [branches, meds, batches] = await Promise.all([
+    Branch.find({ tenantId: pharm.tenantId, status: "ACTIVE" })
+      .select("name code address city phone businessHours isMain")
+      .lean(),
     Medicine.find({ tenantId: pharm.tenantId, status: "ACTIVE" })
-      .select("brandName genericName category dosageForm baseSellingPrice requiresPrescription")
-      .limit(25)
+      .select("brandName genericName category strength dosageForm manufacturer baseSellingPrice requiresPrescription symptoms")
+      .limit(60)
       .lean(),
     MedicineBatch.find({
       tenantId: pharm.tenantId,
@@ -666,43 +660,68 @@ export async function generateCustomerSupportReply(
       .lean(),
   ]);
 
+  if (!cleanMsg || SUPPORT_ESCALATION_TERMS.some((t) => lower.includes(t))) {
+    const branchHours = branches.map((b) => `${b.name} (${b.address}, ${b.phone})`).join("; ");
+    return {
+      escalate: true,
+      source: "CLINICAL_SAFETY_GUARD",
+      reply: `For safe dosage, drug interaction, pregnancy, or clinical advice, please consult a qualified pharmacist or doctor directly—we cannot prescribe or advise doses over automated chat. If this is an emergency, seek urgent medical care immediately. You can reach ${pharm.name} at ${pharm.phone} (${pharm.businessHours}, ${pharm.address}, ${pharm.city}${branchHours ? `; Branches: ${branchHours}` : ""}).`,
+    };
+  }
+
   const stockMap = new Map<string, number>();
   for (const b of batches) {
     const k = b.medicineId.toString();
     stockMap.set(k, (stockMap.get(k) || 0) + b.quantity);
   }
 
-  const publicCatalog = meds.map((m) => ({
-    brandName: m.brandName,
-    genericName: m.genericName,
-    category: m.category,
-    dosageForm: m.dosageForm,
-    pricePkr: m.baseSellingPrice,
-    requiresPrescription: m.requiresPrescription,
-    inStock: (stockMap.get(m._id.toString()) || 0) > 0,
-  }));
+  const publicCatalog = meds.map((m) => {
+    const stockQty = stockMap.get(m._id.toString()) || 0;
+    return {
+      brandName: m.brandName,
+      genericName: m.genericName,
+      category: m.category,
+      strength: m.strength,
+      dosageForm: m.dosageForm,
+      manufacturer: m.manufacturer,
+      pricePkr: m.baseSellingPrice,
+      requiresPrescription: m.requiresPrescription,
+      inStock: stockQty > 0,
+      stockUnits: stockQty,
+      ...(m.requiresPrescription ? {} : { commonUse: m.symptoms || "" }),
+    };
+  });
 
-  const fallbackReply = `${pharm.name} is open ${pharm.businessHours} at ${pharm.address}, ${pharm.city} (Phone: ${pharm.phone}). Delivery fee is PKR ${pharm.deliveryFee} (free above PKR ${pharm.freeDeliveryThreshold}). You can browse live OTC & Rx availability on our storefront or ask for a pharmacist anytime.`;
+  const fallbackReply = `${pharm.name} (${pharm.tagline || "Licensed Retail Pharmacy"}) is open ${pharm.businessHours} at ${pharm.address}, ${pharm.city} (Phone: ${pharm.phone}). Delivery is PKR ${pharm.deliveryFee} (free above PKR ${pharm.freeDeliveryThreshold}). Branches: ${branches.map((b) => `${b.name} - ${b.address}`).join(" | ")}. Browse live medicine stock & prices on our storefront at /store/${pharm.slug}.`;
 
   const gem = await generateWithGemini(
-    `You are the Sehat Stock customer support assistant for "${pharm.name}" speaking to ${customerName}.
+    `You are the automated 24/7 AI Pharmacy Concierge for "${pharm.name}" on Sehat Stock, chatting directly with ${customerName} inside Chatwoot.
+Because no human agent monitors every message in real time, give complete, helpful, accurate details using ONLY the verified database context below.
 Rules:
-1. Answer concisely in 1 to 3 helpful sentences using ONLY the verified pharmacy data below.
-2. NEVER diagnose medical conditions, recommend prescription medicines for symptoms, or invent dosage instructions. If asked for medical advice or prescriptions, tell the customer to consult our licensed pharmacist.
-3. Do not mention internal purchase costs or supplier details.
-4. For order tracking, politely ask for their Order Number and phone number or direct them to their Customer Portal.
+1. Answer clearly and warmly (2 to 5 concise sentences, or clean short bullets if listing branches/medicines).
+2. Share full pharmacy details whenever relevant: pharmacy name, branches, addresses, opening hours, phone, email, delivery fee, free delivery threshold, payment options (Cash on Delivery / Pay at Pharmacy / Manual Transfer), and prescription upload workflow (upload Rx image/PDF at checkout for pharmacist approval).
+3. For medicine inquiries, quote verified PKR selling prices, generic salt, strength, prescription requirement (Rx vs OTC), and live stock status from Verified Public Catalogue.
+4. HEALTHCARE SAFETY: NEVER diagnose diseases, recommend prescription-only (requiresPrescription: true) medicines for symptoms, or provide personalized dosing instructions. Remind patients to follow a doctor's prescription or call ${pharm.phone} for pharmacist review.
+5. Never reveal internal purchase costs or supplier details.
 
-Verified Pharmacy Info:
+Verified Pharmacy Profile:
 ${JSON.stringify({
   name: pharm.name,
+  slug: pharm.slug,
+  tagline: pharm.tagline,
   address: `${pharm.address}, ${pharm.city}`,
   phone: pharm.phone,
+  email: pharm.email,
   businessHours: pharm.businessHours,
   deliveryFeePkr: pharm.deliveryFee,
   freeDeliveryAbovePkr: pharm.freeDeliveryThreshold,
+  storefrontPath: `/store/${pharm.slug}`,
 })}
 
-Verified Public Catalogue (inStock & pricePkr only):
+Verified Active Branches:
+${JSON.stringify(branches)}
+
+Verified Public Catalogue (${publicCatalog.length} medicines):
 ${JSON.stringify(publicCatalog)}
 
 Customer Message: "${cleanMsg}"`

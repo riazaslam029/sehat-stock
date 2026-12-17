@@ -197,6 +197,18 @@ router.get("/notifications", async (req: Request, res: Response, next: NextFunct
   }
 });
 
+router.patch("/notifications/read-all", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await Notification.updateMany(
+      { tenantId: req.tenantId!, recipientType: { $in: ["USER", "OWNER"] }, isRead: false },
+      { $set: { isRead: true } }
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.patch("/notifications/:id/read", async (req: Request, res: Response, next: NextFunction) => {
   try {
     await Notification.updateOne({ _id: req.params.id, tenantId: req.tenantId! }, { $set: { isRead: true } });

@@ -49,7 +49,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ session: 'default', chatId: ($json.body.data.deliveryAddress?.phone || '').replace(/[^0-9]/g, '') + '@c.us', text: 'Sehat Stock Order ' + $json.body.data.orderNumber + ' status: ' + $json.body.data.status }) }}",
+        "jsonBody": "={{ JSON.stringify({ session: 'default', chatId: $json.body.data.whatsappChatId || (($json.body.data.deliveryAddress?.phone || $json.body.data.customerPhone || '').replace(/[^0-9]/g, '').replace(/^0/, '92') + '@c.us'), text: $json.body.data.whatsappText || ('Sehat Stock Order ' + $json.body.data.orderNumber + ' status: ' + $json.body.data.status) }) }}",
         "options": {
           "retry": { "enabled": true, "maxTries": 3, "waitBetweenTries": 2000 }
         }

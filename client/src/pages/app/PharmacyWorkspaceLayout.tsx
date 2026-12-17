@@ -115,6 +115,13 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
   const isPosMode = location.pathname.startsWith("/app/pos");
   const visibleNav = useMemo(() => NAV_ITEMS.filter((item) => hasPermission(item.perm)), [hasPermission]);
   const activeRouteMeta = visibleNav.find((n) => location.pathname.startsWith(n.to));
+  const unreadNotifCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
+
+  const markAllNotificationsRead = () => {
+    if (unreadNotifCount === 0) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    apiRequest("/pharmacy/notifications/read-all", { method: "PATCH" }).catch(() => {});
+  };
 
   const filteredCommands = visibleNav.filter((n) =>
     n.label.toLowerCase().includes(cmdQuery.toLowerCase().trim())
@@ -221,18 +228,22 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setNotifOpen((p) => !p)}
+              onClick={() => {
+                const opening = !notifOpen;
+                setNotifOpen(opening);
+                if (opening) markAllNotificationsRead();
+              }}
               className="saas-btn saas-btn-outline relative"
               style={{ width: 36, padding: 0 }}
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
-              {notifications.length > 0 && (
+              {unreadNotifCount > 0 && (
                 <span
                   className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
                   style={{ backgroundColor: "var(--margin)" }}
                 >
-                  {Math.min(9, notifications.length)}
+                  {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                 </span>
               )}
             </button>
@@ -246,7 +257,9 @@ export const PharmacyWorkspaceLayout: React.FC = () => {
                   className="px-4 py-3 border-b flex items-center justify-between"
                   style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--line)" }}
                 >
-                  <span className="text-xs font-bold">Live Shift Alerts ({notifications.length})</span>
+                  <span className="text-xs font-bold">
+                    Live Shift Alerts ({notifications.length})
+                  </span>
                   <button type="button" onClick={() => setNotifOpen(false)} className="text-xs" style={{ color: "var(--muted)" }}>
                     Close
                   </button>

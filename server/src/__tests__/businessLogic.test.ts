@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
+import { normalizePkChatId } from "../integrations/waha/wahaService.js";
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
 import { seedAllData } from "../jobs/seed.js";
 import { createApp } from "../app.js";
@@ -366,5 +367,27 @@ describe("Sehat Stock MERN Backend & Business Logic Verification", () => {
     expect(safe.body.data.escalate).toBe(false);
     expect(typeof safe.body.data.reply).toBe("string");
     expect(safe.body.data.reply.length).toBeGreaterThan(20);
+  });
+
+  it("14. Staff notification read-all marks unread alerts read and WAHA normalizes Pakistani 03xx numbers", async () => {
+    expect(normalizePkChatId("0306-7416280")).toBe("923067416280@c.us");
+    expect(normalizePkChatId("+92 300 8451234")).toBe("923008451234@c.us");
+
+    const beforeRes = await request(app)
+      .get("/api/pharmacy/notifications")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    expect(beforeRes.status).toBe(200);
+    expect((beforeRes.body.data || []).length).toBeGreaterThan(0);
+
+    const markRes = await request(app)
+      .patch("/api/pharmacy/notifications/read-all")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    expect(markRes.status).toBe(200);
+
+    const afterRes = await request(app)
+      .get("/api/pharmacy/notifications")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    const stillUnread = (afterRes.body.data || []).filter((n: any) => !n.isRead);
+    expect(stillUnread.length).toBe(0);
   });
 });
