@@ -253,7 +253,9 @@ router.post("/chatwoot/tickets/:id/reply", authenticate, requireStaff, async (re
 router.post("/chatwoot/webhook", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const sig = req.headers["x-chatwoot-signature"] as string | undefined;
-    if (!verifyChatwootWebhookSignature(JSON.stringify(req.body || {}), sig)) {
+    const ts = req.headers["x-chatwoot-timestamp"] as string | undefined;
+    const rawBody = (req as Request & { rawBody?: string }).rawBody ?? JSON.stringify(req.body || {});
+    if (!verifyChatwootWebhookSignature(rawBody, sig, ts)) {
       throw new AppError("Invalid Chatwoot webhook signature.", 401, "INVALID_SIGNATURE");
     }
     const result = await processChatwootWebhook(req.body || {});

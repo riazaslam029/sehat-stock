@@ -25,19 +25,19 @@ export const env = {
   CHATWOOT_INBOX_ID: process.env.CHATWOOT_INBOX_ID || "1",
   CHATWOOT_WEBSITE_TOKEN: process.env.CHATWOOT_WEBSITE_TOKEN || "",
   CHATWOOT_HMAC_TOKEN: process.env.CHATWOOT_HMAC_TOKEN || "",
-  CHATWOOT_WEBHOOK_SECRET: process.env.CHATWOOT_WEBHOOK_SECRET || "",
+  CHATWOOT_WEBHOOK_SECRET: process.env.VITEST ? "" : process.env.CHATWOOT_WEBHOOK_SECRET || "",
   // WAHA
   WAHA_BASE_URL: process.env.WAHA_BASE_URL || "",
   WAHA_API_KEY: process.env.WAHA_API_KEY || "",
   WAHA_SESSION: process.env.WAHA_SESSION || "default",
-  WAHA_WEBHOOK_SECRET: process.env.WAHA_WEBHOOK_SECRET || "",
+  WAHA_WEBHOOK_SECRET: process.env.VITEST ? "" : process.env.WAHA_WEBHOOK_SECRET || "",
   WHATSAPP_PROVIDER: (process.env.WHATSAPP_PROVIDER || "waha") as "waha" | "meta",
   // Meta Cloud API fallback adapter
   META_WA_TOKEN: process.env.META_WA_TOKEN || "",
   META_WA_PHONE_ID: process.env.META_WA_PHONE_ID || "",
   // n8n
   N8N_BASE_URL: process.env.N8N_BASE_URL || "",
-  N8N_WEBHOOK_SECRET: process.env.N8N_WEBHOOK_SECRET || "",
+  N8N_WEBHOOK_SECRET: process.env.VITEST ? "" : process.env.N8N_WEBHOOK_SECRET || "",
   N8N_ORDER_WEBHOOK_PATH: process.env.N8N_ORDER_WEBHOOK_PATH || "/webhook/sehatstock-order-created",
   N8N_RESTOCK_WEBHOOK_PATH: process.env.N8N_RESTOCK_WEBHOOK_PATH || "/webhook/sehatstock-restock-draft",
   N8N_SUPPORT_WEBHOOK_PATH: process.env.N8N_SUPPORT_WEBHOOK_PATH || "/webhook/sehatstock-chatwoot-support",

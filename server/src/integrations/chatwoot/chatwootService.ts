@@ -22,14 +22,21 @@ export function generateChatwootIdentifierHash(identifier: string): string | nul
   return crypto.createHmac("sha256", env.CHATWOOT_HMAC_TOKEN).update(identifier).digest("hex");
 }
 
-export function verifyChatwootWebhookSignature(rawBody: string, signatureHeader?: string): boolean {
+export function verifyChatwootWebhookSignature(
+  rawBody: string,
+  signatureHeader?: string,
+  timestampHeader?: string
+): boolean {
   if (!env.CHATWOOT_WEBHOOK_SECRET) return true; // Local dev without webhook secret
   if (!signatureHeader) return false;
-  const expected = crypto
-    .createHmac("sha256", env.CHATWOOT_WEBHOOK_SECRET)
-    .update(rawBody)
-    .digest("hex");
-  return signatureHeader === expected || signatureHeader === `sha256=${expected}`;
+  const payloadsToCheck = timestampHeader ? [`${timestampHeader}.${rawBody}`, rawBody] : [rawBody];
+  return payloadsToCheck.some((payload) => {
+    const expected = crypto
+      .createHmac("sha256", env.CHATWOOT_WEBHOOK_SECRET)
+      .update(payload)
+      .digest("hex");
+    return signatureHeader === expected || signatureHeader === `sha256=${expected}`;
+  });
 }
 
 const MEDICAL_ESCALATION_KEYWORDS = [

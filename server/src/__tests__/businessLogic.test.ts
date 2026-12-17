@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
+import { env } from "../config/env.js";
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
 import { seedAllData } from "../jobs/seed.js";
 import { createApp } from "../app.js";
@@ -313,5 +315,39 @@ describe("Sehat Stock MERN Backend & Business Logic Verification", () => {
     expect(custSearch.status).toBe(200);
     const rxMeds = (custSearch.body.data.results || []).filter((r: any) => r.requiresPrescription);
     expect(rxMeds.length).toBe(0);
+  });
+
+  it("12. Chatwoot v4 timestamped webhook HMAC validation accepts valid signatures and rejects forged ones", async () => {
+    const prevSecret = env.CHATWOOT_WEBHOOK_SECRET;
+    env.CHATWOOT_WEBHOOK_SECRET = "test_cw_webhook_secret_123";
+    try {
+      const payload = JSON.stringify({
+        id: "evt-cw-signed-2001",
+        event: "message_created",
+        content: "Order status please",
+        conversation: { id: 101, status: "open" },
+      });
+      const ts = "1797533000";
+      const validSig = `sha256=${crypto.createHmac("sha256", env.CHATWOOT_WEBHOOK_SECRET).update(`${ts}.${payload}`).digest("hex")}`;
+
+      const rejected = await request(app)
+        .post("/api/integrations/chatwoot/webhook")
+        .set("Content-Type", "application/json")
+        .set("x-chatwoot-timestamp", ts)
+        .set("x-chatwoot-signature", "sha256=deadbeef")
+        .send(payload);
+      expect(rejected.status).toBe(401);
+
+      const accepted = await request(app)
+        .post("/api/integrations/chatwoot/webhook")
+        .set("Content-Type", "application/json")
+        .set("x-chatwoot-timestamp", ts)
+        .set("x-chatwoot-signature", validSig)
+        .send(payload);
+      expect(accepted.status).toBe(200);
+      expect(accepted.body.data.status).toBe("PROCESSED");
+    } finally {
+      env.CHATWOOT_WEBHOOK_SECRET = prevSecret;
+    }
   });
 });
