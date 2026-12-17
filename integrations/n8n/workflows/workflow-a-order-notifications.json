@@ -17,16 +17,22 @@
     {
       "parameters": {
         "conditions": {
-          "string": [
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
             {
-              "value1": "={{$json.body.eventId}}",
-              "operation": "isNotEmpty"
+              "id": "ord-evt-id",
+              "leftValue": "={{ $json.body.eventId }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
             },
             {
-              "value1": "={{$json.body.tenantId}}",
-              "operation": "isNotEmpty"
+              "id": "ord-tenant-id",
+              "leftValue": "={{ $json.body.tenantId }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
             }
-          ]
+          ],
+          "combinator": "and"
         }
       },
       "id": "if-valid-1",

@@ -12,18 +12,52 @@ import {
   RestockAutomation,
   Branch,
   Notification,
+  Pharmacy,
 } from "../models/index.js";
 import { AppError, runInTransaction } from "../utils/errors.js";
 import { AuthContext } from "../middleware/auth.js";
 import { dispatchRestockDraft } from "../integrations/n8n/n8nService.js";
 
+const GEMINI_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
+];
+
+function getCleanGeminiKey(): string {
+  const raw = (env.GEMINI_API_KEY || "").trim().replace(/^["']|["']$/g, "");
+  if (!raw || raw === "your-gemini-api-key-here") return "";
+  return raw;
+}
+
 function getGeminiClient(): GoogleGenerativeAI | null {
-  if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY === "your-gemini-api-key-here") return null;
-  return new GoogleGenerativeAI(env.GEMINI_API_KEY);
+  const key = getCleanGeminiKey();
+  if (!key) return null;
+  return new GoogleGenerativeAI(key);
 }
 
 export function isGeminiConfigured(): boolean {
-  return Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY !== "your-gemini-api-key-here");
+  return Boolean(getCleanGeminiKey());
+}
+
+/**
+ * Invokes Google Gemini across active Flash models, stopping at the first non-empty reply.
+ */
+async function generateWithGemini(promptText: string): Promise<{ text: string; model: string } | null> {
+  const client = getGeminiClient();
+  if (!client) return null;
+
+  for (const modelName of GEMINI_FALLBACK_MODELS) {
+    try {
+      const model = client.getGenerativeModel({ model: modelName });
+      const resp = await model.generateContent(promptText);
+      const text = resp.response.text().trim();
+      if (text) return { text, model: modelName };
+    } catch {
+      // Try next active Gemini model on transient 503/404 errors
+    }
+  }
+  return null;
 }
 
 // ============================================================================
@@ -75,10 +109,8 @@ export async function semanticMedicineSearch(tenantId: string, query: string, is
   );
 
   // Try Gemini first if configured (never exposes Rx items as self-care recommendations to customers)
-  const client = getGeminiClient();
-  if (client && !isCustomer) {
+  if (isGeminiConfigured() && !isCustomer) {
     try {
-      const model = client.getGenerativeModel({ model: "gemini-1.5-flash" });
       const catalog = meds.map((m) => ({
         id: m._id.toString(),
         brand: m.brandName,
@@ -87,12 +119,12 @@ export async function semanticMedicineSearch(tenantId: string, query: string, is
         symptoms: m.symptoms || "",
         requiresPrescription: m.requiresPrescription,
       }));
-      const resp = await model.generateContent(
+      const gem = await generateWithGemini(
         `You are a pharmacy formulary search assistant. Match query "${cleanQuery}" against catalog:\n${JSON.stringify(
           catalog
         )}\nReturn ONLY JSON array: [{"id":"...","score":0-100,"reasoning":"...","matchedSymptoms":["..."]}]. Filter score >= 35.`
       );
-      const match = resp.response.text().match(/\[[\s\S]*\]/);
+      const match = gem?.text.match(/\[[\s\S]*\]/);
       if (match) {
         const parsed = JSON.parse(match[0]) as Array<{
           id: string;
@@ -367,24 +399,20 @@ export async function askOperationalAssistant(tenantId: string, prompt: string) 
 
   let reply = `**${toolRes.summary}**\n\n_Source: ${toolRes.dataSource} · Tool: \`${toolRes.toolName}\`_`;
 
-  const client = getGeminiClient();
-  if (client) {
-    try {
-      const model = client.getGenerativeModel({ model: "gemini-1.5-flash" });
-      const resp = await model.generateContent(
-        `You are Sehat Stock's Pharmacy Operations Assistant. Summarize this verified MongoDB tool output in PKR clearly and concisely (max 4 bullets):\nQuestion: "${clean}"\nTool (${toolRes.toolName}): ${JSON.stringify(
-          toolRes.data
-        )}`
-      );
-      reply = resp.response.text();
-    } catch {
-      // Keep deterministic summary
-    }
+  let source: "GEMINI_TOOL_CALLING" | "MONGODB_TOOL_CALLING" = "MONGODB_TOOL_CALLING";
+  const gem = await generateWithGemini(
+    `You are Sehat Stock's Pharmacy Operations Assistant. Summarize this verified MongoDB tool output in PKR clearly and concisely (max 4 bullets):\nQuestion: "${clean}"\nTool (${toolRes.toolName}): ${JSON.stringify(
+      toolRes.data
+    )}`
+  );
+  if (gem) {
+    reply = gem.text;
+    source = "GEMINI_TOOL_CALLING";
   }
 
   return {
     reply,
-    source: client ? "GEMINI_TOOL_CALLING" : "MONGODB_TOOL_CALLING",
+    source,
     toolCalls: [toolRes],
   };
 }
@@ -562,4 +590,136 @@ export async function approveRestockDraft(
 
     return { workflow, purchaseOrder: po };
   });
+}
+
+// ============================================================================
+// 4. CUSTOMER SUPPORT AI REPLY (GROUNDED + CLINICAL SAFETY GUARD FOR CHATWOOT/N8N)
+// ============================================================================
+const SUPPORT_ESCALATION_TERMS = [
+  "dosage",
+  "dose",
+  "how many mg",
+  "interaction",
+  "pregnant",
+  "pregnancy",
+  "breastfeeding",
+  "side effect",
+  "adverse",
+  "overdose",
+  "diagnose",
+  "diagnosis",
+  "chest pain",
+  "breathing",
+  "emergency",
+  "prescribe",
+  "human",
+  "pharmacist",
+];
+
+/**
+ * Generates a grounded customer support answer for Chatwoot/n8n using Gemini,
+ * enforcing clinical safety escalation and public-only pharmacy data boundaries.
+ */
+export async function generateCustomerSupportReply(
+  tenantSlug: string,
+  message: string,
+  customerName = "Customer"
+): Promise<{ reply: string; escalate: boolean; source: string; model?: string }> {
+  const cleanMsg = (message || "").trim();
+  const lower = cleanMsg.toLowerCase();
+
+  if (!cleanMsg || SUPPORT_ESCALATION_TERMS.some((t) => lower.includes(t))) {
+    return {
+      escalate: true,
+      source: "CLINICAL_SAFETY_GUARD",
+      reply:
+        "I am connecting you directly with a licensed Sehat Stock pharmacist/human agent for clinical guidance. If this is a medical emergency, please seek urgent medical attention immediately.",
+    };
+  }
+
+  const cleanSlug = (tenantSlug || "central-health-pharmacy").toLowerCase().trim();
+  const pharm =
+    (await Pharmacy.findOne({ slug: cleanSlug })
+      .select("tenantId name slug phone address city businessHours deliveryFee freeDeliveryThreshold")
+      .lean()) ||
+    (await Pharmacy.findOne({})
+      .select("tenantId name slug phone address city businessHours deliveryFee freeDeliveryThreshold")
+      .lean());
+
+  if (!pharm) {
+    throw new AppError("Pharmacy not found.", 404, "NOT_FOUND");
+  }
+
+  const now = new Date();
+  const [meds, batches] = await Promise.all([
+    Medicine.find({ tenantId: pharm.tenantId, status: "ACTIVE" })
+      .select("brandName genericName category dosageForm baseSellingPrice requiresPrescription")
+      .limit(25)
+      .lean(),
+    MedicineBatch.find({
+      tenantId: pharm.tenantId,
+      quantity: { $gt: 0 },
+      expiryDate: { $gt: now },
+      status: { $ne: "EXPIRED" },
+    })
+      .select("medicineId quantity")
+      .lean(),
+  ]);
+
+  const stockMap = new Map<string, number>();
+  for (const b of batches) {
+    const k = b.medicineId.toString();
+    stockMap.set(k, (stockMap.get(k) || 0) + b.quantity);
+  }
+
+  const publicCatalog = meds.map((m) => ({
+    brandName: m.brandName,
+    genericName: m.genericName,
+    category: m.category,
+    dosageForm: m.dosageForm,
+    pricePkr: m.baseSellingPrice,
+    requiresPrescription: m.requiresPrescription,
+    inStock: (stockMap.get(m._id.toString()) || 0) > 0,
+  }));
+
+  const fallbackReply = `${pharm.name} is open ${pharm.businessHours} at ${pharm.address}, ${pharm.city} (Phone: ${pharm.phone}). Delivery fee is PKR ${pharm.deliveryFee} (free above PKR ${pharm.freeDeliveryThreshold}). You can browse live OTC & Rx availability on our storefront or ask for a pharmacist anytime.`;
+
+  const gem = await generateWithGemini(
+    `You are the Sehat Stock customer support assistant for "${pharm.name}" speaking to ${customerName}.
+Rules:
+1. Answer concisely in 1 to 3 helpful sentences using ONLY the verified pharmacy data below.
+2. NEVER diagnose medical conditions, recommend prescription medicines for symptoms, or invent dosage instructions. If asked for medical advice or prescriptions, tell the customer to consult our licensed pharmacist.
+3. Do not mention internal purchase costs or supplier details.
+4. For order tracking, politely ask for their Order Number and phone number or direct them to their Customer Portal.
+
+Verified Pharmacy Info:
+${JSON.stringify({
+  name: pharm.name,
+  address: `${pharm.address}, ${pharm.city}`,
+  phone: pharm.phone,
+  businessHours: pharm.businessHours,
+  deliveryFeePkr: pharm.deliveryFee,
+  freeDeliveryAbovePkr: pharm.freeDeliveryThreshold,
+})}
+
+Verified Public Catalogue (inStock & pricePkr only):
+${JSON.stringify(publicCatalog)}
+
+Customer Message: "${cleanMsg}"`
+  );
+
+  if (gem) {
+    return {
+      escalate: false,
+      source: "GEMINI_API",
+      model: gem.model,
+      reply: gem.text,
+    };
+  }
+
+  return {
+    escalate: false,
+    source: "VERIFIED_PHARMACY_FALLBACK",
+    reply: fallbackReply,
+  };
 }

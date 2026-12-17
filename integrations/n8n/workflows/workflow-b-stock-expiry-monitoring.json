@@ -29,9 +29,16 @@
     {
       "parameters": {
         "conditions": {
-          "number": [
-            { "value1": "={{$json.data.lowStockCount}}", "operation": "larger", "value2": 0 }
-          ]
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "inv-low-stock",
+              "leftValue": "={{ $json.data.lowStockCount }}",
+              "rightValue": 0,
+              "operator": { "type": "number", "operation": "gt" }
+            }
+          ],
+          "combinator": "and"
         }
       },
       "id": "if-alert-1",

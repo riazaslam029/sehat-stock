@@ -25,6 +25,7 @@ import {
 } from "../integrations/chatwoot/chatwootService.js";
 import { getWhatsAppProvider } from "../integrations/waha/wahaService.js";
 import { isN8nConfigured, verifyN8nSignature } from "../integrations/n8n/n8nService.js";
+import { generateCustomerSupportReply } from "../services/aiService.js";
 import { isDatabaseConnected } from "../config/db.js";
 import { AppError } from "../utils/errors.js";
 
@@ -90,7 +91,7 @@ router.post("/test-connections", authenticate, requireStaff, async (_req: Reques
           `${env.CHATWOOT_BASE_URL.replace(/\/$/, "")}/api/v1/accounts/${env.CHATWOOT_ACCOUNT_ID}/inboxes`,
           {
             headers: { api_access_token: env.CHATWOOT_API_ACCESS_TOKEN },
-            signal: AbortSignal.timeout(3500),
+            signal: AbortSignal.timeout(7000),
           }
         );
         if (cwRes.ok) {
@@ -345,6 +346,18 @@ router.get("/n8n/tools/pharmacy-info/:slug", verifyN8nMiddleware, async (req: Re
       .lean();
     if (!pharm) throw new AppError("Pharmacy not found.", 404, "NOT_FOUND");
     res.json({ success: true, data: pharm });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/n8n/tools/customer-support-reply", verifyN8nMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const tenantSlug = String(req.body?.tenantSlug || "central-health-pharmacy");
+    const message = String(req.body?.message || "");
+    const customerName = String(req.body?.customerName || "Customer");
+    const result = await generateCustomerSupportReply(tenantSlug, message, customerName);
+    res.json({ success: true, data: result });
   } catch (err) {
     next(err);
   }

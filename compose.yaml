@@ -7,6 +7,8 @@ x-chatwoot-env: &chatwoot_env
   POSTGRES_PASSWORD: ${CHATWOOT_PG_PASSWORD}
   REDIS_URL: redis://redis:6379
   SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
+  SAFE_FETCH_ALLOW_PRIVATE_NETWORK: "true"
+  RACK_TIMEOUT_SERVICE_TIMEOUT: "60"
 
 services:
   mongo:
@@ -105,8 +107,8 @@ services:
       - "3001:3000"
     environment:
       <<: *chatwoot_env
-      RAILS_MAX_THREADS: "2"
-      WEB_CONCURRENCY: "1"
+      RAILS_MAX_THREADS: "5"
+      WEB_CONCURRENCY: "0"
     entrypoint: docker/entrypoints/rails.sh
     command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
     volumes:

@@ -17,10 +17,22 @@
     {
       "parameters": {
         "conditions": {
-          "string": [
-            { "value1": "={{$json.body.event}}", "operation": "equals", "value2": "message_created" },
-            { "value1": "={{$json.body.message_type}}", "operation": "equals", "value2": "incoming" }
-          ]
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "cw-evt-created",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "message_created",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "cw-msg-incoming",
+              "leftValue": "={{ String($json.body.message_type) }}",
+              "rightValue": "incoming",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
         }
       },
       "id": "cw-verify-1",
@@ -31,7 +43,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const content = ($json.body.content || '').toLowerCase();\nconst riskyTerms = ['dosage','dose','interaction','pregnant','pregnancy','adverse','side effect','overdose','diagnose','chest pain','breathing','human','pharmacist'];\nconst isRisky = riskyTerms.some(t => content.includes(t));\nreturn [{ json: { ...$json.body, isRisky, tenantSlug: $json.body.conversation?.additional_attributes?.pharmacySlug || 'central-health-pharmacy' } }];"
+        "jsCode": "const b = $json.body || {};\nif (b.event !== 'message_created' || (b.message_type !== 'incoming' && b.message_type !== 0)) {\n  return [];\n}\nconst content = (b.content || '').toLowerCase();\nconst riskyTerms = ['dosage','dose','interaction','pregnant','pregnancy','adverse','side effect','overdose','diagnose','chest pain','breathing','human','pharmacist'];\nconst isRisky = riskyTerms.some(t => content.includes(t));\nreturn [{ json: { ...b, isRisky, tenantSlug: b.conversation?.additional_attributes?.pharmacySlug || 'central-health-pharmacy' } }];"
       },
       "id": "cw-classify-1",
       "name": "Classify Customer Intent",
@@ -42,7 +54,16 @@
     {
       "parameters": {
         "conditions": {
-          "boolean": [{ "value1": "={{$json.isRisky}}", "value2": true }]
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "cw-is-risky",
+              "leftValue": "={{ $json.isRisky }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
         }
       },
       "id": "cw-route-1",
@@ -69,10 +90,13 @@
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "={{$env.SEHATSTOCK_API_URL}}/integrations/n8n/tools/pharmacy-info/{{$json.tenantSlug}}",
+        "method": "POST",
+        "url": "={{$env.SEHATSTOCK_API_URL}}/integrations/n8n/tools/customer-support-reply",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tenantSlug: $json.tenantSlug, message: $json.content || '', customerName: $json.sender?.name || 'Customer' }) }}"
       },
       "id": "cw-safe-api-1",
       "name": "Call Approved Pharmacy API",
@@ -88,7 +112,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ content: $json.data.name + ' is open ' + $json.data.businessHours + ' (' + $json.data.address + '). Share an order number and phone to track an order, or ask for a pharmacist anytime.', message_type: 'outgoing' }) }}"
+        "jsonBody": "={{ JSON.stringify({ content: $json.data.reply, message_type: 'outgoing' }) }}"
       },
       "id": "cw-reply-1",
       "name": "Send Safe FAQ Reply to Chatwoot",

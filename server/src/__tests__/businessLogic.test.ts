@@ -350,4 +350,21 @@ describe("Sehat Stock MERN Backend & Business Logic Verification", () => {
       env.CHATWOOT_WEBHOOK_SECRET = prevSecret;
     }
   });
+
+  it("13. Customer support AI tool blocks clinical dosage/diagnosis questions and answers safe pharmacy queries", async () => {
+    const risky = await request(app)
+      .post("/api/integrations/n8n/tools/customer-support-reply")
+      .send({ tenantSlug: "central-health-pharmacy", message: "What dosage of Augmentin for a pregnant patient?" });
+    expect(risky.status).toBe(200);
+    expect(risky.body.data.escalate).toBe(true);
+    expect(risky.body.data.source).toBe("CLINICAL_SAFETY_GUARD");
+
+    const safe = await request(app)
+      .post("/api/integrations/n8n/tools/customer-support-reply")
+      .send({ tenantSlug: "central-health-pharmacy", message: "Do you have Panadol in stock and what are your timings?" });
+    expect(safe.status).toBe(200);
+    expect(safe.body.data.escalate).toBe(false);
+    expect(typeof safe.body.data.reply).toBe("string");
+    expect(safe.body.data.reply.length).toBeGreaterThan(20);
+  });
 });
