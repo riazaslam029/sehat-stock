@@ -228,7 +228,9 @@ services:
       - api_uploads:/app/server/private_uploads
     command: sh -c "npm install --no-audit --no-fund && npm run dev"
     networks:
-      - sehatstock_net
+      sehatstock_net:
+        aliases:
+          - api.sehatstock.local
     restart: unless-stopped
 
   web:

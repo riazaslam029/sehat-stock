@@ -168,7 +168,7 @@ Every integration is pre-wired in `compose.yaml` over `sehatstock_net` and optio
 
 1. **Chatwoot (`http://localhost:3001`):**
    - Complete onboarding and create a **Website Inbox** (`Settings -> Inboxes`).
-   - Add Webhook (`Settings -> Integrations -> Webhooks`): `http://api:5000/api/integrations/chatwoot/webhook`.
+   - Add Webhook (`Settings -> Integrations -> Webhooks`): `http://api.sehatstock.local:5000/api/integrations/chatwoot/webhook`.
    - Copy Website Token (`CHATWOOT_WEBSITE_TOKEN`), HMAC Token (`CHATWOOT_HMAC_TOKEN`), and User Profile API Token (`CHATWOOT_API_ACCESS_TOKEN`) into `.env`.
 2. **WAHA WhatsApp (`http://localhost:3002`):**
    - Sign in (`admin` / your `WAHA_API_KEY`), start session `default`, and scan the QR code under WhatsApp **Linked Devices**.
