@@ -181,7 +181,9 @@ services:
       - n8n_data:/home/node/.n8n
       - ./integrations/n8n/workflows:/home/node/workflows:ro
     networks:
-      - sehatstock_net
+      sehatstock_net:
+        aliases:
+          - n8n.sehatstock.local
     restart: unless-stopped
 
   api:
