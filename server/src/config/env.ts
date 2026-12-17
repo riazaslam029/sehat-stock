@@ -19,6 +19,7 @@ export const env = {
   UPLOAD_DIR: process.env.UPLOAD_DIR || path.resolve(process.cwd(), "private_uploads"),
   // Chatwoot
   CHATWOOT_BASE_URL: process.env.CHATWOOT_BASE_URL || "",
+  CHATWOOT_PUBLIC_URL: process.env.CHATWOOT_PUBLIC_URL || process.env.CHATWOOT_BASE_URL || "",
   CHATWOOT_API_ACCESS_TOKEN: process.env.CHATWOOT_API_ACCESS_TOKEN || "",
   CHATWOOT_ACCOUNT_ID: process.env.CHATWOOT_ACCOUNT_ID || "1",
   CHATWOOT_INBOX_ID: process.env.CHATWOOT_INBOX_ID || "1",

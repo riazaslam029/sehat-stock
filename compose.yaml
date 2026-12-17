@@ -200,6 +200,7 @@ services:
       UPLOAD_DIR: /app/server/private_uploads
       JWT_EXPIRES_IN: 24h
       CHATWOOT_BASE_URL: http://chatwoot:3000
+      CHATWOOT_PUBLIC_URL: http://localhost:3001
       CHATWOOT_ACCOUNT_ID: "1"
       CHATWOOT_INBOX_ID: "1"
       WHATSAPP_PROVIDER: waha

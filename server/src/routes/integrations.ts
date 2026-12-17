@@ -168,7 +168,7 @@ router.get("/chatwoot/widget-config", async (req: Request, res: Response) => {
     success: true,
     data: {
       configured: isChatwootWidgetConfigured(),
-      baseUrl: isChatwootWidgetConfigured() ? env.CHATWOOT_BASE_URL : null,
+      baseUrl: isChatwootWidgetConfigured() ? env.CHATWOOT_PUBLIC_URL : null,
       websiteToken: isChatwootWidgetConfigured() ? env.CHATWOOT_WEBSITE_TOKEN : null,
       identifierHash: identifier ? generateChatwootIdentifierHash(identifier) : null,
     },
